@@ -1,5 +1,5 @@
 import { db } from "../db/index.js";
-import { clubAdmins, bookings, courts, clubs, clubPricingRules } from "../db/schema.js";
+import { clubs, courts, bookings, clubPricingRules } from "../db/schema.js";
 import { eq, count, sql } from "drizzle-orm";
 import { Request, Response } from "express";
 
@@ -12,20 +12,10 @@ export const createClub = async (req: Request, res: Response) => {
     return res.status(400).json({ error: "name, city, address, basePricePerHour are required" });
   }
 
-  const [club] = await db.transaction(async (tx) => {
-    const [club] = await tx
-      .insert(clubs)
-      .values({ name, city, address, description, latitude, longitude, basePricePerHour })
-      .returning();
-
-    await tx.insert(clubAdmins).values({
-      userId: req.user!.id,
-      clubId: club.id,
-      role: "owner",
-    });
-
-    return [club];
-  });
+  const [club] = await db
+    .insert(clubs)
+    .values({ ownerId: req.user.id, name, city, address, description, latitude, longitude, basePricePerHour })
+    .returning();
 
   return res.status(201).json(club);
 };
@@ -33,19 +23,10 @@ export const createClub = async (req: Request, res: Response) => {
 export const getAdminClubs = async (req: Request, res: Response) => {
   if (!req.user) return res.status(401).json({ error: "Unauthorized" });
 
-  const result = await db
-    .select({
-      id: clubs.id,
-      name: clubs.name,
-      city: clubs.city,
-      address: clubs.address,
-      latitude: clubs.latitude,
-      longitude: clubs.longitude,
-      role: clubAdmins.role,
-    })
-    .from(clubAdmins)
-    .innerJoin(clubs, eq(clubAdmins.clubId, clubs.id))
-    .where(eq(clubAdmins.userId, req.user.id));
+  const result = await db.query.clubs.findMany({
+    where: eq(clubs.ownerId, req.user.id),
+    with: { courts: true, pricingRules: true },
+  });
 
   return res.json(result);
 };
