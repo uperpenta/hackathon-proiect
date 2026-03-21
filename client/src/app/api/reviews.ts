@@ -1,4 +1,4 @@
-import { Review } from '../types';
+import type { Review } from '../types';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -29,12 +29,15 @@ export const getReviews = async (clubId: string): Promise<Review[]> => {
   return mockReviews.filter(r => r.clubId === clubId);
 };
 
-export const submitReview = async (review: Omit<Review, 'id'>): Promise<Review> => {
+export const submitReview = async (
+  review: Omit<Review, 'id' | 'createdAt'> & { createdAt?: Date },
+): Promise<Review> => {
   await delay(500);
   
   const newReview: Review = {
     ...review,
     id: `review-${Date.now()}`,
+    createdAt: review.createdAt ?? new Date(),
   };
   
   mockReviews.push(newReview);

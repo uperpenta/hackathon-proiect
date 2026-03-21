@@ -1,6 +1,17 @@
-import { Club } from '../types';
+import type { Club } from '../types';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const createId = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+export interface CreateClubInput {
+  name: string;
+  city: string;
+  address: string;
+  description: string;
+  imageUrl?: string;
+  facilities: string[];
+  pricePerHour: number;
+}
 
 const mockClubs: Club[] = [
   {
@@ -75,3 +86,26 @@ export const getClubById = async (id: string): Promise<Club> => {
   
   return club;
 };
+
+export const createClub = async (input: CreateClubInput): Promise<Club> => {
+  await delay(500);
+
+  const club: Club = {
+    id: createId('club'),
+    name: input.name,
+    city: input.city,
+    address: input.address,
+    description: input.description,
+    imageUrl: input.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop',
+    rating: 0,
+    reviewCount: 0,
+    facilities: input.facilities,
+    pricePerHour: input.pricePerHour,
+  };
+
+  mockClubs.unshift(club);
+
+  return club;
+};
+
+export const getClubCount = () => mockClubs.length;

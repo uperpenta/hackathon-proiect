@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   Container,
   Typography,
-  Grid,
   Button,
   Box,
   Dialog,
@@ -10,44 +9,56 @@ import {
   DialogContent,
   DialogActions,
   Alert,
-} from '@mui/material';
-import { toast } from 'sonner';
-import { 
-  CalendarMonth, 
-  CheckCircle, 
+} from "@mui/material";
+import { toast } from "sonner";
+import {
+  CalendarMonth,
+  CheckCircle,
   Pending,
   AttachMoney,
-  Payment
-} from '@mui/icons-material';
-import { PageHeader } from '../components/PageHeader';
-import { LoadingState } from '../components/LoadingState';
-import { EmptyState } from '../components/EmptyState';
-import { BookingCard } from '../components/BookingCard';
-import { SummaryCard } from '../components/SummaryCard';
-import { useBookings, useUpdateBookingStatus } from '../hooks';
+  Payment,
+} from "@mui/icons-material";
+import { PageHeader } from "../components/PageHeader";
+import { LoadingState } from "../components/LoadingState";
+import { EmptyState } from "../components/EmptyState";
+import { BookingCard } from "../components/BookingCard";
+import { SummaryCard } from "../components/SummaryCard";
+import { useBookings, useUpdateBookingStatus } from "../hooks";
+import type { Booking } from "../types";
 
 export const StaffDashboard: React.FC = () => {
   const { data: bookings, isLoading, error } = useBookings();
   const updateStatusMutation = useUpdateBookingStatus();
-  
+
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState<any>(null);
-  const [actionType, setActionType] = useState<'check-in' | 'confirm-payment' | 'mark-complete' | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [actionType, setActionType] = useState<
+    "check-in" | "confirm-payment" | "mark-complete" | null
+  >(null);
 
-  const today = new Date().toISOString().split('T')[0];
-  const todayBookings = bookings?.filter((b) => {
-    const bookingDate = new Date(b.startTime).toISOString().split('T')[0];
-    return bookingDate === today;
-  }) || [];
-  
-  const confirmedBookings = todayBookings.filter((b) => b.status === 'confirmed');
-  const pendingBookings = todayBookings.filter((b) => b.status === 'pending');
-  const completedBookings = todayBookings.filter((b) => b.status === 'completed');
+  const today = new Date().toISOString().split("T")[0];
+  const todayBookings =
+    bookings?.filter((booking) => {
+      const bookingDate = new Date(booking.startTime)
+        .toISOString()
+        .split("T")[0];
+      return bookingDate === today;
+    }) || [];
+
+  const confirmedBookings = todayBookings.filter(
+    (booking) => booking.status === "confirmed",
+  );
+  const pendingBookings = todayBookings.filter(
+    (booking) => booking.status === "pending",
+  );
   const totalRevenue = todayBookings
-    .filter(b => b.paymentStatus === 'paid')
-    .reduce((sum, b) => sum + b.totalPrice, 0);
+    .filter((booking) => booking.paymentStatus === "paid")
+    .reduce((sum, booking) => sum + booking.totalPrice, 0);
 
-  const handleActionClick = (booking: any, action: 'check-in' | 'confirm-payment' | 'mark-complete') => {
+  const handleActionClick = (
+    booking: Booking,
+    action: "check-in" | "confirm-payment" | "mark-complete",
+  ) => {
     setSelectedBooking(booking);
     setActionType(action);
     setConfirmDialogOpen(true);
@@ -58,71 +69,66 @@ export const StaffDashboard: React.FC = () => {
 
     try {
       switch (actionType) {
-        case 'check-in':
+        case "check-in":
           await updateStatusMutation.mutateAsync({
             id: selectedBooking.id,
-            status: 'in-progress',
+            status: "in-progress",
           });
-          toast.success('Check-in efectuat cu succes!');
+          toast.success("Check-in efectuat cu succes!");
           break;
-          
-        case 'confirm-payment':
+        case "confirm-payment":
           await updateStatusMutation.mutateAsync({
             id: selectedBooking.id,
-            status: 'confirmed',
+            status: "confirmed",
           });
-          toast.success('Plata confirmată!');
+          toast.success("Plata confirmata!");
           break;
-          
-        case 'mark-complete':
+        case "mark-complete":
           await updateStatusMutation.mutateAsync({
             id: selectedBooking.id,
-            status: 'completed',
+            status: "completed",
           });
-          toast.success('Rezervare marcată ca finalizată!');
+          toast.success("Rezervare marcata ca finalizata!");
           break;
       }
-      
+
       setConfirmDialogOpen(false);
       setSelectedBooking(null);
       setActionType(null);
-    } catch (error) {
-      toast.error('Eroare la actualizarea statusului');
+    } catch {
+      toast.error("Eroare la actualizarea statusului");
     }
   };
 
   const getActionDialogContent = () => {
-    if (!selectedBooking || !actionType) return { title: '', message: '' };
+    if (!selectedBooking || !actionType) return { title: "", message: "" };
 
     switch (actionType) {
-      case 'check-in':
+      case "check-in":
         return {
-          title: 'Confirmă Check-in',
-          message: `Confirmă check-in pentru ${selectedBooking.clubName} - ${selectedBooking.courtName}?`,
+          title: "Confirma Check-in",
+          message: `Confirma check-in pentru ${selectedBooking.clubName} - ${selectedBooking.courtName}?`,
         };
-      case 'confirm-payment':
+      case "confirm-payment":
         return {
-          title: 'Confirmă Plată',
-          message: `Confirmă că plata de ${selectedBooking.totalPrice} RON a fost primită?`,
+          title: "Confirma Plata",
+          message: `Confirma ca plata de ${selectedBooking.totalPrice} RON a fost primita?`,
         };
-      case 'mark-complete':
+      case "mark-complete":
         return {
-          title: 'Finalizează Rezervare',
-          message: `Marchează această rezervare ca finalizată?`,
+          title: "Finalizeaza Rezervare",
+          message: "Marcheaza aceasta rezervare ca finalizata?",
         };
       default:
-        return { title: '', message: '' };
+        return { title: "", message: "" };
     }
   };
 
-  if (isLoading) {
-    return <LoadingState message="Se încarcă rezervările..." />;
-  }
-
+  if (isLoading) return <LoadingState message="Se incarca rezervarile..." />;
   if (error) {
     return (
       <Container maxWidth="lg">
-        <Typography color="error">Eroare la încărcarea datelor</Typography>
+        <Typography color="error">Eroare la incarcarea datelor</Typography>
       </Container>
     );
   }
@@ -131,130 +137,159 @@ export const StaffDashboard: React.FC = () => {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <PageHeader 
-        title="Dashboard Staff" 
-        subtitle="Gestionează rezervările și activitatea zilnică"
+      <PageHeader
+        title="Dashboard Staff"
+        subtitle="Gestioneaza rezervarile si activitatea zilnica"
       />
 
-      {/* Today's Summary */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
-          <SummaryCard
-            title="Rezervări Astăzi"
-            value={todayBookings.length}
-            icon={CalendarMonth}
-            color="primary"
-            subtitle="total programate"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <SummaryCard
-            title="În Așteptare"
-            value={pendingBookings.length}
-            icon={Pending}
-            color="warning"
-            subtitle="necnfirmate"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <SummaryCard
-            title="Confirmate"
-            value={confirmedBookings.length}
-            icon={CheckCircle}
-            color="info"
-            subtitle="active"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <SummaryCard
-            title="Venituri Astăzi"
-            value={`${totalRevenue.toFixed(0)} RON`}
-            icon={AttachMoney}
-            color="success"
-            subtitle="încasate"
-          />
-        </Grid>
-      </Grid>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          gap: 3,
+          mb: 4,
+        }}
+      >
+        {[
+          {
+            title: "Rezervari Astazi",
+            value: todayBookings.length,
+            icon: CalendarMonth,
+            color: "primary",
+            subtitle: "total programate",
+          },
+          {
+            title: "In Asteptare",
+            value: pendingBookings.length,
+            icon: Pending,
+            color: "warning",
+            subtitle: "neconfirmate",
+          },
+          {
+            title: "Confirmate",
+            value: confirmedBookings.length,
+            icon: CheckCircle,
+            color: "info",
+            subtitle: "active",
+          },
+          {
+            title: "Venituri Astazi",
+            value: `${totalRevenue.toFixed(0)} RON`,
+            icon: AttachMoney,
+            color: "success",
+            subtitle: "incasate",
+          },
+        ].map((card) => (
+          <Box key={card.title} sx={{ flex: 1 }}>
+            <SummaryCard
+              title={card.title}
+              value={card.value}
+              icon={card.icon}
+              color={card.color as "primary" | "warning" | "info" | "success"}
+              subtitle={card.subtitle}
+            />
+          </Box>
+        ))}
+      </Box>
 
-      {/* Today's Bookings */}
       <Box sx={{ mb: 3 }}>
         <Typography variant="h5" sx={{ mb: 3, fontWeight: 600 }}>
-          Rezervări pentru Astăzi
+          Rezervari pentru Astazi
         </Typography>
 
         {todayBookings.length === 0 ? (
           <EmptyState
-            icon={CalendarMonth}
-            message="Nu există rezervări pentru astăzi"
-            description="Verifică din nou mai târziu pentru actualizări"
+            icon="booking"
+            title="Nu exista rezervari pentru astazi"
+            message="Verifica din nou mai tarziu pentru actualizari"
           />
         ) : (
-          <Grid container spacing={3}>
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 3,
+            }}
+          >
             {todayBookings.map((booking) => (
-              <Grid item xs={12} md={6} key={booking.id}>
+              <Box
+                key={booking.id}
+                sx={{
+                  flex: "1 1 calc(50% - 12px)",
+                  minWidth: { xs: "100%", md: "calc(50% - 12px)" },
+                  maxWidth: { xs: "100%", md: "calc(50% - 12px)" },
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
                 <BookingCard
                   booking={booking}
+                  sx={{ height: "100%" }}
                   actions={
-                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                      {/* Check-in button for confirmed bookings */}
-                      {booking.status === 'confirmed' && (
+                    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                      {booking.status === "confirmed" && (
                         <Button
                           variant="contained"
                           size="small"
                           color="success"
                           startIcon={<CheckCircle />}
-                          onClick={() => handleActionClick(booking, 'check-in')}
+                          onClick={() => handleActionClick(booking, "check-in")}
                           disabled={updateStatusMutation.isPending}
                         >
                           Check-in
                         </Button>
                       )}
-                      
-                      {/* Confirm payment for pending bookings */}
-                      {booking.status === 'pending' && booking.paymentStatus === 'pending' && (
-                        <Button
-                          variant="contained"
-                          size="small"
-                          color="primary"
-                          startIcon={<Payment />}
-                          onClick={() => handleActionClick(booking, 'confirm-payment')}
-                          disabled={updateStatusMutation.isPending}
-                        >
-                          Confirmă Plată
-                        </Button>
-                      )}
-                      
-                      {/* Mark as complete for in-progress bookings */}
-                      {booking.status === 'in-progress' && (
+                      {booking.status === "pending" &&
+                        booking.paymentStatus === "pending" && (
+                          <Button
+                            variant="contained"
+                            size="small"
+                            color="primary"
+                            startIcon={<Payment />}
+                            onClick={() =>
+                              handleActionClick(booking, "confirm-payment")
+                            }
+                            disabled={updateStatusMutation.isPending}
+                          >
+                            Confirma Plata
+                          </Button>
+                        )}
+                      {booking.status === "in-progress" && (
                         <Button
                           variant="contained"
                           size="small"
                           color="info"
                           startIcon={<CheckCircle />}
-                          onClick={() => handleActionClick(booking, 'mark-complete')}
+                          onClick={() =>
+                            handleActionClick(booking, "mark-complete")
+                          }
                           disabled={updateStatusMutation.isPending}
                         >
-                          Finalizează
+                          Finalizeaza
                         </Button>
                       )}
                     </Box>
                   }
                 />
-              </Grid>
+              </Box>
             ))}
-          </Grid>
+          </Box>
         )}
       </Box>
-      
-      {/* Confirmation Dialog */}
-      <Dialog open={confirmDialogOpen} onClose={() => !updateStatusMutation.isPending && setConfirmDialogOpen(false)}>
+
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() =>
+          !updateStatusMutation.isPending && setConfirmDialogOpen(false)
+        }
+      >
         <DialogTitle>{dialogContent.title}</DialogTitle>
         <DialogContent>
           <Alert severity="info" sx={{ mb: 2 }}>
             {dialogContent.message}
           </Alert>
           {selectedBooking && (
-            <Box sx={{ bgcolor: 'grey.50', p: 2, borderRadius: 1 }}>
+            <Box sx={{ bgcolor: "grey.50", p: 2, borderRadius: 1 }}>
               <Typography variant="body2" sx={{ mb: 0.5 }}>
                 <strong>Club:</strong> {selectedBooking.clubName}
               </Typography>
@@ -262,29 +297,36 @@ export const StaffDashboard: React.FC = () => {
                 <strong>Teren:</strong> {selectedBooking.courtName}
               </Typography>
               <Typography variant="body2" sx={{ mb: 0.5 }}>
-                <strong>Ora:</strong> {new Date(selectedBooking.startTime).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
+                <strong>Ora:</strong>{" "}
+                {new Date(selectedBooking.startTime).toLocaleTimeString(
+                  "ro-RO",
+                  { hour: "2-digit", minute: "2-digit" },
+                )}
               </Typography>
-              {actionType === 'confirm-payment' && (
-                <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', mt: 1 }}>
-                  <strong>Sumă:</strong> {selectedBooking.totalPrice} RON
+              {actionType === "confirm-payment" && (
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 600, color: "primary.main", mt: 1 }}
+                >
+                  <strong>Suma:</strong> {selectedBooking.totalPrice} RON
                 </Typography>
               )}
             </Box>
           )}
         </DialogContent>
         <DialogActions>
-          <Button 
+          <Button
             onClick={() => setConfirmDialogOpen(false)}
             disabled={updateStatusMutation.isPending}
           >
-            Anulează
+            Anuleaza
           </Button>
-          <Button 
+          <Button
             onClick={handleConfirmAction}
             variant="contained"
             disabled={updateStatusMutation.isPending}
           >
-            {updateStatusMutation.isPending ? 'Se procesează...' : 'Confirmă'}
+            {updateStatusMutation.isPending ? "Se proceseaza..." : "Confirma"}
           </Button>
         </DialogActions>
       </Dialog>

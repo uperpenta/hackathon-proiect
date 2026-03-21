@@ -4,7 +4,7 @@ import { getAdminStats, getRevenue } from '../api/stats';
 export function useAdminStats() {
   return useQuery({
     queryKey: ['adminStats'],
-    queryFn: getAdminStats,
+    queryFn: () => getAdminStats(),
   });
 }
 

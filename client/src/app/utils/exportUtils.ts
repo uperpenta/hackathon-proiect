@@ -1,4 +1,4 @@
-import { Booking } from '../types';
+import type { Booking } from '../types';
 
 export const exportToCSV = (data: any[], filename: string) => {
   if (!data || data.length === 0) {

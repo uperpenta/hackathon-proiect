@@ -33,7 +33,7 @@ export interface Court {
   features?: string[]; // Added optional features
 }
 
-export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show'; // Added 'no-show'
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show' | 'in-progress'; // Added 'no-show'
 
 export interface Booking {
   id: string;

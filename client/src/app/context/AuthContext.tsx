@@ -1,70 +1,60 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User } from '../types';
-import { mockGoogleLogin, logout as apiLogout, MockGoogleAccount } from '../api/auth';
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+} from "react";
+import type { User } from "../types";
+import { authClient } from "../lib/auth-client";
+import {
+  clearSelectedMockGoogleAccount,
+  mapSessionUserToAppUser,
+  setSelectedMockGoogleAccount,
+  type MockGoogleAccount,
+} from "../api/auth";
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  login: (account: MockGoogleAccount) => Promise<void>;
+  login: (account?: MockGoogleAccount) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const { data: session, isPending } = authClient.useSession();
 
-  useEffect(() => {
-    // Rehydrate auth state from localStorage
-    const savedToken = localStorage.getItem('auth_token');
-    const savedUser = localStorage.getItem('auth_user');
+  const user = session?.user ? mapSessionUserToAppUser(session.user) : null;
+  const token = session?.session?.id ?? null;
 
-    if (savedToken && savedUser) {
-      try {
-        const parsedUser = JSON.parse(savedUser);
-        setUser(parsedUser);
-        setToken(savedToken);
-      } catch (error) {
-        console.error('Failed to parse saved user:', error);
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('auth_user');
-      }
+  const login = async (account?: MockGoogleAccount) => {
+    if (account) {
+      setSelectedMockGoogleAccount(account.email);
     }
-    
-    setLoading(false);
-  }, []);
 
-  const login = async (account: MockGoogleAccount) => {
-    const { user: loggedInUser, token: authToken } = await mockGoogleLogin(account);
-    
-    setUser(loggedInUser);
-    setToken(authToken);
-    
-    localStorage.setItem('auth_token', authToken);
-    localStorage.setItem('auth_user', JSON.stringify(loggedInUser));
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL: `${window.location.origin}/login`,
+      loginHint: account?.email,
+    });
   };
 
   const logout = async () => {
-    await apiLogout();
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
+    await authClient.signOut();
+    clearSelectedMockGoogleAccount();
   };
 
   return (
-    <AuthContext.Provider 
-      value={{ 
-        user, 
-        token, 
-        isAuthenticated: !!user && !!token, 
-        login, 
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isAuthenticated: !!session?.user,
+        login,
         logout,
-        loading,
+        loading: isPending,
       }}
     >
       {children}
@@ -75,7 +65,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };

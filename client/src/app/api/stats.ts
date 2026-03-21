@@ -1,8 +1,9 @@
-import { AdminStats, RevenueData } from '../types';
+import type { AdminStats, RevenueData } from '../types';
+import { getClubCount } from './clubs';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-export const getAdminStats = async (clubId?: string): Promise<AdminStats> => {
+export const getAdminStats = async (_clubId?: string): Promise<AdminStats> => {
   await delay(400);
   
   return {
@@ -10,13 +11,13 @@ export const getAdminStats = async (clubId?: string): Promise<AdminStats> => {
     totalRevenue: 17400,
     activeBookings: 23,
     completedBookings: 98,
-    totalClubs: 12,
+    totalClubs: getClubCount(),
     totalUsers: 342,
     occupancyRate: 78,
   };
 };
 
-export const getRevenue = async (filters?: { startDate?: string; endDate?: string }): Promise<RevenueData[]> => {
+export const getRevenue = async (_filters?: { startDate?: string; endDate?: string }): Promise<RevenueData[]> => {
   await delay(500);
   
   const data: RevenueData[] = [

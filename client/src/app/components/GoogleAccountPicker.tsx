@@ -11,7 +11,7 @@ import {
   Avatar,
   Typography,
 } from '@mui/material';
-import { mockGoogleAccounts, MockGoogleAccount } from '../api/auth';
+import { mockGoogleAccounts, type MockGoogleAccount } from '../api/auth';
 
 interface GoogleAccountPickerProps {
   open: boolean;

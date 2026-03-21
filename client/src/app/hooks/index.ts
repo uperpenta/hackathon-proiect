@@ -1,5 +1,5 @@
 // Export all hooks
-export { useClubs, useClub } from './useClubs';
+export { useClubs, useClub, useCreateClubWithCourts } from './useClubs';
 export { useCourts, useCourt, useAvailability } from './useCourts';
 export { 
   useBookings, 

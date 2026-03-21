@@ -1,37 +1,36 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Container,
   Box,
   Card,
   CardContent,
   Avatar,
-  Grid,
   Chip,
   Typography,
   Button,
-} from '@mui/material';
-import { useNavigate } from 'react-router';
-import { 
-  PageHeader, 
-  BookingCard, 
-  LoadingState, 
-  EmptyState, 
+} from "@mui/material";
+import { useNavigate } from "react-router";
+import {
+  PageHeader,
+  BookingCard,
+  LoadingState,
+  EmptyState,
   ConfirmDialog,
-  SkeletonCard,
-  AnimatedCard,
-  JoinGroupDialog
-} from '../components';
-import { useBookings, useCancelBooking } from '../hooks';
-import { useAuth } from '../context/AuthContext';
-import { toast } from 'sonner';
-import { GroupAdd } from '@mui/icons-material';
+  JoinGroupDialog,
+} from "../components";
+import { useBookings, useCancelBooking } from "../hooks";
+import { useAuth } from "../context/AuthContext";
+import { toast } from "sonner";
+import { GroupAdd } from "@mui/icons-material";
 
 export const Profile = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [joinGroupDialogOpen, setJoinGroupDialogOpen] = useState(false);
-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
+    null,
+  );
 
   const { data: bookings, isLoading } = useBookings(user?.id);
   const cancelMutation = useCancelBooking();
@@ -45,12 +44,12 @@ export const Profile = () => {
     if (selectedBookingId) {
       cancelMutation.mutate(selectedBookingId, {
         onSuccess: () => {
-          toast.success('Rezervare anulată cu succes');
+          toast.success("Rezervare anulată cu succes");
           setCancelDialogOpen(false);
           setSelectedBookingId(null);
         },
         onError: () => {
-          toast.error('Eroare la anularea rezervării');
+          toast.error("Eroare la anularea rezervării");
         },
       });
     }
@@ -58,10 +57,14 @@ export const Profile = () => {
 
   const getRoleLabel = (role: string) => {
     switch (role) {
-      case 'user': return 'Utilizator';
-      case 'clubAdmin': return 'Admin Club';
-      case 'staff': return 'Personal';
-      default: return role;
+      case "user":
+        return "Utilizator";
+      case "clubAdmin":
+        return "Admin Club";
+      case "staff":
+        return "Personal";
+      default:
+        return role;
     }
   };
 
@@ -71,19 +74,19 @@ export const Profile = () => {
 
       <Card sx={{ mb: 4 }}>
         <CardContent>
-          <Box className="flex items-center gap-4">
-            <Avatar 
-              sx={{ 
-                width: { xs: 64, md: 80 }, 
-                height: { xs: 64, md: 80 }, 
-                bgcolor: 'primary.main', 
-                fontSize: { xs: '1.5rem', md: '2rem' },
-                fontWeight: 600
+          <Box sx={{ display: "flex", alignItems: "center", gap: 3 }}>
+            <Avatar
+              sx={{
+                width: { xs: 64, md: 80 },
+                height: { xs: 64, md: 80 },
+                bgcolor: "primary.main",
+                fontSize: { xs: "1.5rem", md: "2rem" },
+                fontWeight: 600,
               }}
             >
               {user?.name.charAt(0).toUpperCase()}
             </Avatar>
-            <Box className="flex-1">
+            <Box sx={{ flex: 1 }}>
               <Typography variant="h5" sx={{ fontWeight: 600, mb: 0.5 }}>
                 {user?.name}
               </Typography>
@@ -91,7 +94,7 @@ export const Profile = () => {
                 {user?.email}
               </Typography>
               <Chip
-                label={getRoleLabel(user?.role || '')}
+                label={getRoleLabel(user?.role || "")}
                 color="primary"
                 size="small"
                 sx={{ fontWeight: 500 }}
@@ -101,22 +104,29 @@ export const Profile = () => {
         </CardContent>
       </Card>
 
-      <Box className="flex items-center justify-between mb-4">
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: 4,
+        }}
+      >
         <Typography variant="h5" sx={{ fontWeight: 600 }}>
           Rezervările Mele
         </Typography>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <Button 
-            variant="outlined" 
+        <Box sx={{ display: "flex", gap: 2 }}>
+          <Button
+            variant="outlined"
             startIcon={<GroupAdd />}
             onClick={() => setJoinGroupDialogOpen(true)}
           >
             Alătură-te Grup
           </Button>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             color="secondary"
-            onClick={() => navigate('/clubs')}
+            onClick={() => navigate("/clubs")}
           >
             Rezervă Teren
           </Button>
@@ -126,28 +136,43 @@ export const Profile = () => {
       {isLoading ? (
         <LoadingState message="Se încarcă rezervările..." />
       ) : bookings && bookings.length > 0 ? (
-        <Grid container spacing={3}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
           {bookings.map((booking) => (
-            <Grid item xs={12} md={6} key={booking.id}>
+            <Box
+              key={booking.id}
+              sx={{
+                flex: "1 1 calc(33.333% - 16px)",
+                minWidth: {
+                  xs: "100%",
+                  sm: "calc(50% - 12px)",
+                  md: "calc(33.333% - 16px)",
+                },
+                maxWidth: {
+                  xs: "100%",
+                  sm: "calc(50% - 12px)",
+                  md: "calc(33.333% - 16px)",
+                },
+                display: "flex",
+              }}
+            >
               <BookingCard
                 booking={booking}
                 onCancel={handleCancelClick}
                 showActions
               />
-            </Grid>
+            </Box>
           ))}
-        </Grid>
+        </Box>
       ) : (
         <EmptyState
           icon="booking"
           title="Nu ai încă nicio rezervare"
           message="Explorează cluburile și rezervă primul tău teren de padel!"
           actionLabel="Descoperă Cluburi"
-          onAction={() => navigate('/clubs')}
+          onAction={() => navigate("/clubs")}
         />
       )}
 
-      {/* Cancel Booking Dialog */}
       <ConfirmDialog
         open={cancelDialogOpen}
         title="Anulare Rezervare"
@@ -162,11 +187,10 @@ export const Profile = () => {
         destructive
       />
 
-      {/* Join Group Dialog */}
       <JoinGroupDialog
         open={joinGroupDialogOpen}
         onClose={() => setJoinGroupDialogOpen(false)}
-        userId={user?.id}
+        userId={user?.id ?? ''}
       />
     </Container>
   );

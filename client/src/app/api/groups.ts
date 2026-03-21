@@ -1,4 +1,4 @@
-import { GroupBooking, Booking } from '../types';
+import type { GroupBooking, Booking } from '../types';
 import { createBooking } from './bookings';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -37,7 +37,7 @@ export const createGroupBooking = async (
   return groupBooking;
 };
 
-export const joinByCode = async (code: string, userId: string): Promise<GroupBooking> => {
+export const joinByCode = async (code: string, _userId: string): Promise<GroupBooking> => {
   await delay(400);
   
   const group = mockGroupBookings.find(g => g.code === code);

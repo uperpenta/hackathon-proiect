@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -51,7 +51,7 @@ export function GroupCodeDialog({
       setTimeout(() => {
         setCopied(false);
       }, 2000);
-    } catch (error) {
+    } catch {
       toast.error('Eroare la copierea codului');
     }
   };
@@ -66,7 +66,7 @@ export function GroupCodeDialog({
           text: shareText,
         });
         toast.success('Cod partajat cu succes!');
-      } catch (error) {
+      } catch {
         // User cancelled sharing
       }
     } else {

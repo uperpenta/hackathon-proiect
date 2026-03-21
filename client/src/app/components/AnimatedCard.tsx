@@ -1,16 +1,18 @@
 import { motion } from 'motion/react';
-import { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 interface AnimatedCardProps {
   children: ReactNode;
   delay?: number;
   direction?: 'up' | 'down' | 'left' | 'right';
+  style?: CSSProperties;
 }
 
 export function AnimatedCard({ 
   children, 
   delay = 0,
-  direction = 'up'
+  direction = 'up',
+  style,
 }: AnimatedCardProps) {
   const directions = {
     up: { y: 20 },
@@ -32,7 +34,7 @@ export function AnimatedCard({
         scale: 1.02,
         transition: { duration: 0.2 }
       }}
-      style={{ height: '100%' }}
+      style={{ height: '100%', ...style }}
     >
       {children}
     </motion.div>

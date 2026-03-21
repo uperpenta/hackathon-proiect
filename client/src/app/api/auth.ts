@@ -1,73 +1,91 @@
-import { User } from '../types';
+import type { User } from "../types";
 
 export interface MockGoogleAccount {
   id: string;
   name: string;
   email: string;
-  role: 'user' | 'clubAdmin' | 'staff';
+  role: "user" | "clubAdmin" | "staff";
   clubId?: string;
 }
 
 export const mockGoogleAccounts: MockGoogleAccount[] = [
   {
-    id: '1',
-    name: 'Alex Popescu',
-    email: 'alex@gmail.com',
-    role: 'user',
+    id: "1",
+    name: "Alex Popescu",
+    email: "alex@gmail.com",
+    role: "user",
   },
   {
-    id: '2',
-    name: 'Maria Ion',
-    email: 'maria@gmail.com',
-    role: 'clubAdmin',
-    clubId: 'club-1',
+    id: "2",
+    name: "Maria Ion",
+    email: "maria@gmail.com",
+    role: "clubAdmin",
+    clubId: "club-1",
   },
   {
-    id: '3',
-    name: 'Andrei Stanciu',
-    email: 'andrei@gmail.com',
-    role: 'staff',
-    clubId: 'club-1',
+    id: "3",
+    name: "Andrei Stanciu",
+    email: "andrei@gmail.com",
+    role: "staff",
+    clubId: "club-1",
   },
 ];
 
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const SELECTED_ACCOUNT_STORAGE_KEY = "selectedMockGoogleAccountEmail";
 
-export const mockGoogleLogin = async (account: MockGoogleAccount): Promise<{ user: User; token: string }> => {
-  await delay(400);
-  
-  const user: User = {
-    id: account.id,
-    name: account.name,
-    email: account.email,
-    role: account.role,
-    clubId: account.clubId,
-  };
+interface BetterAuthSessionUser {
+  id: string;
+  name?: string | null;
+  email: string;
+  image?: string | null;
+}
 
-  const token = `mock-jwt-token-${account.id}-${Date.now()}`;
+const findRoleConfig = (email: string) =>
+  mockGoogleAccounts.find(
+    (account) => account.email.toLowerCase() === email.toLowerCase(),
+  );
 
-  return { user, token };
-};
-
-export const logout = async (): Promise<void> => {
-  await delay(200);
-  localStorage.removeItem('auth_token');
-  localStorage.removeItem('auth_user');
-};
-
-export const getProfile = async (userId: string): Promise<User> => {
-  await delay(300);
-  
-  const account = mockGoogleAccounts.find(acc => acc.id === userId);
-  if (!account) {
-    throw new Error('User not found');
+export const setSelectedMockGoogleAccount = (email: string) => {
+  if (typeof window === "undefined") {
+    return;
   }
 
+  window.sessionStorage.setItem(SELECTED_ACCOUNT_STORAGE_KEY, email);
+};
+
+export const getSelectedMockGoogleAccount = () => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const selectedEmail = window.sessionStorage.getItem(
+    SELECTED_ACCOUNT_STORAGE_KEY,
+  );
+
+  return selectedEmail ? findRoleConfig(selectedEmail) || null : null;
+};
+
+export const clearSelectedMockGoogleAccount = () => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(SELECTED_ACCOUNT_STORAGE_KEY);
+};
+
+export const mapSessionUserToAppUser = (
+  sessionUser: BetterAuthSessionUser,
+): User => {
+  const selectedMockAccount = getSelectedMockGoogleAccount();
+  const roleConfig = findRoleConfig(sessionUser.email) || selectedMockAccount;
+
   return {
-    id: account.id,
-    name: account.name,
-    email: account.email,
-    role: account.role,
-    clubId: account.clubId,
+    id: sessionUser.id,
+    name:
+      roleConfig?.name || sessionUser.name || sessionUser.email.split("@")[0],
+    email: roleConfig?.email || sessionUser.email,
+    avatar: sessionUser.image || undefined,
+    role: roleConfig?.role || "user",
+    clubId: roleConfig?.clubId,
   };
 };

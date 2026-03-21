@@ -1,38 +1,62 @@
-import { Card, CardContent, Typography, Chip, Box, Button } from '@mui/material';
-import { SportsTennis, CheckCircle, Schedule } from '@mui/icons-material';
-import { useNavigate } from 'react-router';
-import type { Court } from '../types';
+import {
+  Card,
+  CardContent,
+  Typography,
+  Chip,
+  Box,
+  Button,
+} from "@mui/material";
+import { SportsTennis, CheckCircle, Schedule } from "@mui/icons-material";
+import { useNavigate } from "react-router";
+import type { Court } from "../types";
 
 interface CourtCardProps {
   court: Court;
   showBookButton?: boolean;
-  availability?: 'available' | 'busy' | 'unavailable';
+  availability?: "available" | "busy" | "unavailable";
 }
 
-export function CourtCard({ court, showBookButton = true, availability = 'available' }: CourtCardProps) {
+export function CourtCard({
+  court,
+  showBookButton = true,
+  availability = "available",
+}: CourtCardProps) {
   const navigate = useNavigate();
 
   const availabilityConfig = {
-    available: { label: 'Disponibil', color: 'success' as const, icon: <CheckCircle /> },
-    busy: { label: 'Ocupat parțial', color: 'warning' as const, icon: <Schedule /> },
-    unavailable: { label: 'Indisponibil', color: 'error' as const, icon: <Schedule /> },
+    available: {
+      label: "Disponibil",
+      color: "success" as const,
+      icon: <CheckCircle />,
+    },
+    busy: {
+      label: "Ocupat parțial",
+      color: "warning" as const,
+      icon: <Schedule />,
+    },
+    unavailable: {
+      label: "Indisponibil",
+      color: "error" as const,
+      icon: <Schedule />,
+    },
   };
 
   const config = availabilityConfig[availability];
 
   return (
-    <Card 
-      sx={{ 
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        border: '1px solid',
-        borderColor: 'divider',
-        transition: 'border-color 0.2s, box-shadow 0.2s',
-        '&:hover': {
-          borderColor: 'primary.main',
+    <Card
+      sx={{
+        height: "100%",
+        display: "flex",
+        width: "15rem",
+        flexDirection: "column",
+        border: "1px solid",
+        borderColor: "divider",
+        transition: "border-color 0.2s, box-shadow 0.2s",
+        "&:hover": {
+          borderColor: "primary.main",
           boxShadow: 2,
-        }
+        },
       }}
     >
       <CardContent sx={{ flexGrow: 1 }}>
@@ -43,9 +67,9 @@ export function CourtCard({ court, showBookButton = true, availability = 'availa
               {court.name}
             </Typography>
           </Box>
-          <Chip 
+          <Chip
             icon={config.icon}
-            label={config.label} 
+            label={config.label}
             color={config.color}
             size="small"
           />
@@ -57,24 +81,20 @@ export function CourtCard({ court, showBookButton = true, availability = 'availa
               Tip:
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 500 }}>
-              {court.type === 'indoor' ? 'Interior' : 'Exterior'}
+              {court.type === "indoor" ? "Interior" : "Exterior"}
             </Typography>
           </Box>
-          <Box className="flex justify-between">
-            <Typography variant="body2" color="text.secondary">
-              Suprafață:
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-              {court.surface === 'glass' ? 'Sticlă' : 
-               court.surface === 'synthetic' ? 'Sintetic' : 'Gazon'}
-            </Typography>
-          </Box>
+
           {court.pricePerHour && (
             <Box className="flex justify-between">
               <Typography variant="body2" color="text.secondary">
                 Preț:
               </Typography>
-              <Typography variant="body2" color="primary.main" sx={{ fontWeight: 600 }}>
+              <Typography
+                variant="body2"
+                color="primary.main"
+                sx={{ fontWeight: 600 }}
+              >
                 {court.pricePerHour} RON/oră
               </Typography>
             </Box>
@@ -84,22 +104,22 @@ export function CourtCard({ court, showBookButton = true, availability = 'availa
         {court.features && court.features.length > 0 && (
           <Box className="flex flex-wrap gap-1">
             {court.features.map((feature) => (
-              <Chip 
-                key={feature} 
-                label={feature} 
+              <Chip
+                key={feature}
+                label={feature}
                 size="small"
                 variant="outlined"
-                sx={{ fontSize: '0.7rem' }}
+                sx={{ fontSize: "0.7rem" }}
               />
             ))}
           </Box>
         )}
       </CardContent>
 
-      {showBookButton && availability !== 'unavailable' && (
+      {showBookButton && availability !== "unavailable" && (
         <Box sx={{ p: 2, pt: 0 }}>
-          <Button 
-            fullWidth 
+          <Button
+            fullWidth
             variant="contained"
             color="secondary"
             onClick={() => navigate(`/booking/${court.id}`)}

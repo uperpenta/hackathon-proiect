@@ -6,13 +6,14 @@ export { StatusChip } from './StatusChip';
 export { SummaryCard } from './SummaryCard';
 export { TimeSlotPicker } from './TimeSlotPicker';
 export { DurationSelector } from './DurationSelector';
-export { FilterBar } from './FilterBar';
+export { FilterBar, type FilterValue } from './FilterBar';
 export { ReviewCard } from './ReviewCard';
 export { PageHeader } from './PageHeader';
 export { LoadingState } from './LoadingState';
 export { EmptyState } from './EmptyState';
 export { ConfirmDialog } from './ConfirmDialog';
 export { GoogleAccountPicker } from './GoogleAccountPicker';
+export { AppTopbar } from './AppTopbar';
 
 // PHASE 2 - Advanced UX Components
 export { SkeletonCard } from './SkeletonCard';

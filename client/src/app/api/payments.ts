@@ -1,4 +1,4 @@
-import { Payment } from '../types';
+import type { Payment } from '../types';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -17,7 +17,7 @@ export const mockPay = async (bookingId: string, amount: number): Promise<Paymen
   return payment;
 };
 
-export const markAsPaid = async (bookingId: string): Promise<void> => {
+export const markAsPaid = async (_bookingId: string): Promise<void> => {
   await delay(300);
   // In real app, this would update the booking's isPaid flag
 };

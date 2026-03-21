@@ -1,32 +1,33 @@
-import { useState } from 'react';
-import { 
-  Container, 
-  Typography, 
-  Box, 
-  Grid, 
-  Chip, 
-  Divider, 
-  Rating, 
+import { useState } from "react";
+import {
+  Container,
+  Typography,
+  Box,
+  Grid,
+  Chip,
+  Divider,
+  Rating,
   Button,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
   TextField,
-} from '@mui/material';
-import { useParams, useNavigate } from 'react-router';
-import { 
-  PageHeader, 
-  CourtCard, 
-  ReviewCard, 
-  LoadingState, 
-  EmptyState 
-} from '../components';
-import { useClub, useCourts, useReviews, useSubmitReview } from '../hooks';
-import { useAuth } from '../context/AuthContext';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
-import RateReviewIcon from '@mui/icons-material/RateReview';
-import { toast } from 'sonner';
+} from "@mui/material";
+import { useParams, useNavigate } from "react-router";
+import {
+  PageHeader,
+  CourtCard,
+  ReviewCard,
+  LoadingState,
+  EmptyState,
+} from "../components";
+import { useClub, useCourts, useReviews, useSubmitReview } from "../hooks";
+import { useAuth } from "../context/AuthContext";
+import LocationOnIcon from "@mui/icons-material/LocationOn";
+import RateReviewIcon from "@mui/icons-material/RateReview";
+import placeHolcderImage from "../../../assets/img-club.jpeg";
+import { toast } from "sonner";
 
 export const ClubDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +35,7 @@ export const ClubDetails = () => {
   const { user, isAuthenticated } = useAuth();
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [newRating, setNewRating] = useState<number | null>(5);
-  const [newComment, setNewComment] = useState('');
+  const [newComment, setNewComment] = useState("");
 
   const { data: club, isLoading: clubLoading } = useClub(id!);
   const { data: courts, isLoading: courtsLoading } = useCourts(id!);
@@ -54,22 +55,22 @@ export const ClubDetails = () => {
       },
       {
         onSuccess: () => {
-          toast.success('Recenzie adăugată cu succes!');
+          toast.success("Recenzie adaugata cu succes!");
           setReviewDialogOpen(false);
           setNewRating(5);
-          setNewComment('');
+          setNewComment("");
         },
         onError: () => {
-          toast.error('Eroare la adăugarea recenziei');
+          toast.error("Eroare la adaugarea recenziei");
         },
-      }
+      },
     );
   };
 
   if (clubLoading) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <LoadingState message="Se încarcă detaliile clubului..." />
+        <LoadingState message="Se incarca detaliile clubului..." />
       </Container>
     );
   }
@@ -79,10 +80,10 @@ export const ClubDetails = () => {
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <EmptyState
           icon="folder"
-          title="Club negăsit"
-          message="Clubul pe care îl cauți nu există sau a fost șters"
-          actionLabel="Înapoi la cluburi"
-          onAction={() => navigate('/clubs')}
+          title="Club negasit"
+          message="Clubul pe care il cauti nu exista sau a fost sters"
+          actionLabel="Inapoi la cluburi"
+          onAction={() => navigate("/clubs")}
         />
       </Container>
     );
@@ -92,7 +93,7 @@ export const ClubDetails = () => {
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <PageHeader
         breadcrumbs={[
-          { label: 'Cluburi', href: '/clubs' },
+          { label: "Cluburi", href: "/clubs" },
           { label: club.name },
         ]}
         title={club.name}
@@ -100,27 +101,27 @@ export const ClubDetails = () => {
 
       <Box
         component="img"
-        src={club.imageUrl}
+        src={placeHolcderImage}
         alt={club.name}
         sx={{
-          width: '100%',
+          width: "100%",
           height: { xs: 250, md: 400 },
-          objectFit: 'cover',
+          objectFit: "cover",
           borderRadius: 2,
           mb: 4,
         }}
       />
 
       <Grid container spacing={4} sx={{ mb: 4 }}>
-        <Grid item xs={12} md={8}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <LocationOnIcon sx={{ color: 'text.secondary' }} />
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+            <LocationOnIcon sx={{ color: "text.secondary" }} />
             <Typography variant="body1" color="text.secondary">
               {club.address}
             </Typography>
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+          <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
             <Rating value={club.rating} precision={0.1} readOnly />
             <Typography variant="body1" sx={{ ml: 1 }}>
               {club.rating.toFixed(1)} ({club.reviewCount} recenzii)
@@ -133,9 +134,9 @@ export const ClubDetails = () => {
 
           <Box className="flex flex-wrap gap-2 mb-4">
             {club.facilities.map((facility) => (
-              <Chip 
-                key={facility} 
-                label={facility} 
+              <Chip
+                key={facility}
+                label={facility}
                 variant="outlined"
                 sx={{ borderRadius: 2 }}
               />
@@ -143,24 +144,21 @@ export const ClubDetails = () => {
           </Box>
         </Grid>
 
-        <Grid item xs={12} md={4}>
-          <Box 
-            sx={{ 
-              p: 3, 
-              bgcolor: 'rgba(0, 93, 143, 0.05)', 
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Box
+            sx={{
+              p: 3,
+              bgcolor: "rgba(0, 93, 143, 0.05)",
               borderRadius: 2,
-              border: '2px solid',
-              borderColor: 'primary.main'
+              border: "2px solid",
+              borderColor: "primary.main",
             }}
           >
             <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
-              Preț de la:
+              Pret de la:
             </Typography>
-            <Typography variant="h3" color="primary.main" sx={{ fontWeight: 700 }}>
-              {club.pricePerHour} RON
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              per oră
+            <Typography color="primary.main" sx={{ fontWeight: 700 }}>
+              {club.pricePerHour} RON / h
             </Typography>
           </Box>
         </Grid>
@@ -173,11 +171,11 @@ export const ClubDetails = () => {
       </Typography>
 
       {courtsLoading ? (
-        <LoadingState message="Se încarcă terenurile..." />
+        <LoadingState message="Se incarca terenurile..." />
       ) : courts && courts.length > 0 ? (
         <Grid container spacing={3} sx={{ mb: 4 }}>
           {courts.map((court) => (
-            <Grid item xs={12} sm={6} md={4} key={court.id}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={court.id}>
               <CourtCard court={court} />
             </Grid>
           ))}
@@ -186,14 +184,20 @@ export const ClubDetails = () => {
         <EmptyState
           icon="court"
           title="Nu sunt terenuri disponibile"
-          message="Acest club nu are terenuri înregistrate momentan"
+          message="Acest club nu are terenuri inregistrate momentan"
         />
       )}
 
       <Divider sx={{ my: 4 }} />
 
-      {/* Reviews Section */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: 3,
+        }}
+      >
         <Typography variant="h5" sx={{ fontWeight: 600 }}>
           Recenzii ({reviews?.length || 0})
         </Typography>
@@ -209,7 +213,7 @@ export const ClubDetails = () => {
       </Box>
 
       {reviewsLoading ? (
-        <LoadingState message="Se încarcă recenziile..." />
+        <LoadingState message="Se incarca recenziile..." />
       ) : reviews && reviews.length > 0 ? (
         <Box className="flex flex-col gap-3">
           {reviews.map((review) => (
@@ -219,18 +223,21 @@ export const ClubDetails = () => {
       ) : (
         <EmptyState
           icon="folder"
-          title="Nu există recenzii încă"
-          message={isAuthenticated 
-            ? "Fii primul care lasă o recenzie pentru acest club!" 
-            : "Autentifică-te pentru a lăsa prima recenzie!"}
-          actionLabel={isAuthenticated ? "Scrie o recenzie" : "Autentifică-te"}
-          onAction={() => isAuthenticated ? setReviewDialogOpen(true) : navigate('/login')}
+          title="Nu exista recenzii inca"
+          message={
+            isAuthenticated
+              ? "Fii primul care lasa o recenzie pentru acest club!"
+              : "Autentifica-te pentru a lasa prima recenzie!"
+          }
+          actionLabel={isAuthenticated ? "Scrie o recenzie" : "Autentifica-te"}
+          onAction={() =>
+            isAuthenticated ? setReviewDialogOpen(true) : navigate("/login")
+          }
         />
       )}
 
-      {/* Review Dialog */}
-      <Dialog 
-        open={reviewDialogOpen} 
+      <Dialog
+        open={reviewDialogOpen}
         onClose={() => setReviewDialogOpen(false)}
         maxWidth="sm"
         fullWidth
@@ -251,23 +258,23 @@ export const ClubDetails = () => {
             fullWidth
             multiline
             rows={4}
-            label="Comentariul tău"
-            placeholder="Descrie experiența ta la acest club..."
+            label="Comentariul tau"
+            placeholder="Descrie experienta ta la acest club..."
             value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            helperText="Opțional: Partajează detalii despre terenuri, facilități sau servicii"
+            onChange={(event) => setNewComment(event.target.value)}
+            helperText="Optional: Partajeaza detalii despre terenuri, facilitati sau servicii"
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setReviewDialogOpen(false)}>
-            Anulează
-          </Button>
-          <Button 
+          <Button onClick={() => setReviewDialogOpen(false)}>Anuleaza</Button>
+          <Button
             onClick={handleSubmitReview}
             variant="contained"
             disabled={!newRating || submitReviewMutation.isPending}
           >
-            {submitReviewMutation.isPending ? 'Se trimite...' : 'Publică Recenzia'}
+            {submitReviewMutation.isPending
+              ? "Se trimite..."
+              : "Publica recenzia"}
           </Button>
         </DialogActions>
       </Dialog>

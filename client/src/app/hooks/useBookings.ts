@@ -67,9 +67,9 @@ export function useProcessPayment() {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: ({ bookingId, amount, method }: { bookingId: string; amount: number; method: string }) =>
+    mutationFn: ({ bookingId, amount }: { bookingId: string; amount: number; method: string }) =>
       mockPay(bookingId, amount),
-    onSuccess: (data, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
       toast.success('Plata a fost procesată cu succes!');
       

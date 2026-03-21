@@ -16,26 +16,27 @@ import {
   Grid,
 } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { updateBookingStatus } from '../api/bookings';
+import { Download } from '@mui/icons-material';
+import { format } from 'date-fns';
+import { ro } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { updateBookingStatus } from '../api/bookings';
 import { PageHeader } from '../components/PageHeader';
 import { LoadingState } from '../components/LoadingState';
 import { EmptyState } from '../components/EmptyState';
 import { StatusChip } from '../components/StatusChip';
 import { useBookings } from '../hooks/useBookings';
-import { CalendarMonth, Download } from '@mui/icons-material';
-import { format } from 'date-fns';
-import { ro } from 'date-fns/locale';
 import { exportBookingsToCSV } from '../utils/exportUtils';
+import type { BookingStatus } from '../types';
 
 export const AdminBookings: React.FC = () => {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  
+
   const { data: bookings, isLoading, error } = useBookings();
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: any }) =>
+    mutationFn: ({ id, status }: { id: string; status: BookingStatus }) =>
       updateBookingStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
@@ -47,67 +48,57 @@ export const AdminBookings: React.FC = () => {
   });
 
   if (isLoading) {
-    return <LoadingState message="Se încarcă rezervările..." />;
+    return <LoadingState message="Se incarca rezervarile..." />;
   }
 
   if (error) {
     return (
       <Container maxWidth="lg">
-        <Typography color="error">Eroare la încărcarea datelor</Typography>
+        <Typography color="error">Eroare la incarcarea datelor</Typography>
       </Container>
     );
   }
 
-  const filteredBookings = bookings?.filter((booking) => 
-    statusFilter === 'all' ? true : booking.status === statusFilter
+  const filteredBookings = bookings?.filter((booking) =>
+    statusFilter === 'all' ? true : booking.status === statusFilter,
   );
 
-  const formatDate = (date: Date) => {
-    return format(date, 'dd MMM yyyy', { locale: ro });
-  };
-
-  const formatTime = (date: Date) => {
-    return format(date, 'HH:mm', { locale: ro });
-  };
+  const formatDate = (date: Date) => format(date, 'dd MMM yyyy', { locale: ro });
+  const formatTime = (date: Date) => format(date, 'HH:mm', { locale: ro });
 
   const handleExport = () => {
     if (!filteredBookings || filteredBookings.length === 0) {
-      toast.error('Nu există rezervări de exportat');
+      toast.error('Nu exista rezervari de exportat');
       return;
     }
-    
+
     exportBookingsToCSV(filteredBookings);
-    toast.success('Rezervările au fost exportate în format CSV');
+    toast.success('Rezervarile au fost exportate in format CSV');
   };
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4 }}>
-        <PageHeader 
-          title="Toate Rezervările" 
-          subtitle="Gestionează și monitorizează rezervările din platformă"
+        <PageHeader
+          title="Toate Rezervarile"
+          subtitle="Gestioneaza si monitorizeaza rezervarile din platforma"
         />
-        <Button
-          variant="outlined"
-          startIcon={<Download />}
-          onClick={handleExport}
-        >
+        <Button variant="outlined" startIcon={<Download />} onClick={handleExport}>
           Export CSV
         </Button>
       </Box>
 
-      {/* Filters */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <TextField
             select
             fullWidth
-            label="Filtrare Status"
+            label="Filtrare status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(event) => setStatusFilter(event.target.value)}
           >
             <MenuItem value="all">Toate</MenuItem>
-            <MenuItem value="pending">În așteptare</MenuItem>
+            <MenuItem value="pending">In asteptare</MenuItem>
             <MenuItem value="confirmed">Confirmate</MenuItem>
             <MenuItem value="completed">Completate</MenuItem>
             <MenuItem value="cancelled">Anulate</MenuItem>
@@ -117,9 +108,9 @@ export const AdminBookings: React.FC = () => {
 
       {filteredBookings && filteredBookings.length === 0 ? (
         <EmptyState
-          icon={CalendarMonth}
-          message="Nu există rezervări"
-          description="Nu s-au găsit rezervări pentru filtrul selectat"
+          icon="booking"
+          title="Nu exista rezervari"
+          message="Nu s-au gasit rezervari pentru filtrul selectat"
         />
       ) : (
         <TableContainer component={Paper} sx={{ border: '1px solid', borderColor: 'divider' }}>
@@ -132,17 +123,17 @@ export const AdminBookings: React.FC = () => {
                 <TableCell sx={{ fontWeight: 600 }}>Ora</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Durata</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Preț</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Acțiuni</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Pret</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Actiuni</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {filteredBookings?.map((booking) => (
-                <TableRow 
+                <TableRow
                   key={booking.id}
-                  sx={{ 
+                  sx={{
                     '&:hover': { bgcolor: 'grey.50' },
-                    transition: 'background-color 0.2s'
+                    transition: 'background-color 0.2s',
                   }}
                 >
                   <TableCell>{booking.clubName}</TableCell>
@@ -153,9 +144,7 @@ export const AdminBookings: React.FC = () => {
                   <TableCell>
                     <StatusChip status={booking.status} />
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>
-                    {booking.totalPrice} RON
-                  </TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>{booking.totalPrice} RON</TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', gap: 1 }}>
                       {booking.status === 'pending' && (
@@ -171,7 +160,7 @@ export const AdminBookings: React.FC = () => {
                           }
                           disabled={updateStatusMutation.isPending}
                         >
-                          Confirmă
+                          Confirma
                         </Button>
                       )}
                       {booking.status === 'confirmed' && (
@@ -187,7 +176,7 @@ export const AdminBookings: React.FC = () => {
                           }
                           disabled={updateStatusMutation.isPending}
                         >
-                          Completează
+                          Completeaza
                         </Button>
                       )}
                     </Box>
