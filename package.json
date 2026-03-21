@@ -4,7 +4,7 @@
   "description": "Hello",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "npm run build -w server && concurrently \"npm run dev:compile -w server\" \"npm run dev:run -w server\" \"npm run dev -w client\""
   },
   "repository": {
     "type": "git",
