@@ -15,7 +15,7 @@ import { auth } from "./auth.js";
 import { toNodeHandler } from "better-auth/node";
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
 
 // Webhook must be before express.json() — Stripe needs the raw body for signature verification
 app.post("/payments/webhook", express.raw({ type: "application/json" }), handleWebhook);
