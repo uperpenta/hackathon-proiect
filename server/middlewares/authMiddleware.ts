@@ -6,6 +6,12 @@ export const authMiddleware = async (
   _res: Response,
   next: NextFunction
 ) => {
+  // Allow Bearer token auth for testing (token = session.token from DB)
+  const bearerToken = req.headers["authorization"]?.replace("Bearer ", "");
+  if (bearerToken) {
+    req.headers["cookie"] = `better-auth.session_token=${bearerToken}`;
+  }
+
   try {
     const session = await auth.api.getSession({
       headers: new Headers(req.headers as any),
@@ -18,7 +24,7 @@ export const authMiddleware = async (
       };
     }
   } catch (error) {
-    console.error("Auth middleware error:", error);
+    console.error("[auth] error:", error);
   }
 
   next();

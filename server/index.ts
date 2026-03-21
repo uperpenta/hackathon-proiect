@@ -1,6 +1,3 @@
-import dotenv from "dotenv";
-dotenv.config({ path: "../.env" });
-
 import express from "express";
 import cors from "cors";
 import { authMiddleware } from "./middlewares/authMiddleware.js";
@@ -9,6 +6,7 @@ import clubRoutes from "./routes/club.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
+import waitlistRoutes from "./routes/waitlist.routes.js";
 import { handleWebhook } from "./controllers/payment.controller.js";
 
 import { auth } from "./auth.js";
@@ -35,4 +33,5 @@ app.use("/clubs", clubRoutes);
 app.use("/reviews", reviewRoutes);
 app.use("/payments", paymentRoutes);
 app.use("/bookings", bookingRoutes);
+app.use("/waitlist", waitlistRoutes);
 app.listen(3001, () => console.log("Server on http://localhost:3001"));
