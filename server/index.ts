@@ -13,6 +13,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
 app.use(authMiddleware);
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
