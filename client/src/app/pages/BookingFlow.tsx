@@ -158,7 +158,6 @@ export const BookingFlow: React.FC = () => {
   const [submittingCash, setSubmittingCash] = useState(false);
   const [groupCodeDialogOpen, setGroupCodeDialogOpen] = useState(false);
   const [joinCode, setJoinCode] = useState<string | null>(null);
-  const [completedBookingId, setCompletedBookingId] = useState<number | null>(null);
 
   const { data: court, isLoading: courtLoading } = useCourt(courtId!);
   const { data: club } = useClub(court?.clubId || '');
@@ -235,7 +234,6 @@ export const BookingFlow: React.FC = () => {
 
   // Called when a payment succeeds (card or cash)
   const handlePaymentSuccess = (result: PaymentIntentResponse) => {
-    setCompletedBookingId(result.bookingId);
     if (isSplit && result.joinCode) {
       setJoinCode(result.joinCode);
       setGroupCodeDialogOpen(true);
