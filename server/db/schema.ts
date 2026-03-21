@@ -69,6 +69,10 @@ export const clubs = pgTable("club", {
   description: text("description"),
   latitude: decimal("latitude", { precision: 10, scale: 7 }),
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
+  basePricePerHour: decimal("base_price_per_hour", {
+    precision: 10,
+    scale: 2,
+  }).notNull(),
 });
 
 export const clubAdmins = pgTable(
@@ -96,21 +100,20 @@ export const courts = pgTable("court", {
     .notNull()
     .references(() => clubs.id),
   indoor: boolean("indoor").notNull().default(false),
+});
+
+export const clubPricingRules = pgTable("club_pricing_rule", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  clubId: bigint("club_id", { mode: "number" })
+    .notNull()
+    .references(() => clubs.id),
+  dayOfTheWeek: integer("day_of_the_week").notNull(), // 0 = Sunday, 6 = Saturday
+  startHour: integer("start_hour").notNull(),
+  endHour: integer("end_hour").notNull(),
   pricePerHour: decimal("price_per_hour", {
     precision: 10,
     scale: 2,
   }).notNull(),
-});
-
-export const courtPricingRules = pgTable("court_pricing_rule", {
-  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  courtId: bigint("court_id", { mode: "number" })
-    .notNull()
-    .references(() => courts.id),
-  dayOfTheWeek: integer("day_of_the_week").notNull(), // 0 = Sunday, 6 = Saturday
-  startHour: integer("start_hour").notNull(),
-  endHour: integer("end_hour").notNull(),
-  multiplier: decimal("multiplier", { precision: 4, scale: 2 }).notNull(),
 });
 
 export const bookings = pgTable("booking", {
@@ -128,6 +131,7 @@ export const bookings = pgTable("booking", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   paymentMode: paymentModeEnum("payment_mode").notNull().default("full"),
   totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
+  joinCode: varchar("join_code", { length: 10 }).unique(),
 });
 
 export const courtSlots = pgTable("court_slot", {
@@ -219,6 +223,7 @@ export const clubsRelations = relations(clubs, ({ many }) => ({
   clubAdmins: many(clubAdmins),
   courts: many(courts),
   waitlists: many(waitlists),
+  pricingRules: many(clubPricingRules),
 }));
 
 export const clubAdminsRelations = relations(clubAdmins, ({ one }) => ({
@@ -228,17 +233,16 @@ export const clubAdminsRelations = relations(clubAdmins, ({ one }) => ({
 
 export const courtsRelations = relations(courts, ({ one, many }) => ({
   club: one(clubs, { fields: [courts.clubId], references: [clubs.id] }),
-  pricingRules: many(courtPricingRules),
   slots: many(courtSlots),
   bookings: many(bookings),
 }));
 
-export const courtPricingRulesRelations = relations(
-  courtPricingRules,
+export const clubPricingRulesRelations = relations(
+  clubPricingRules,
   ({ one }) => ({
-    court: one(courts, {
-      fields: [courtPricingRules.courtId],
-      references: [courts.id],
+    club: one(clubs, {
+      fields: [clubPricingRules.clubId],
+      references: [clubs.id],
     }),
   }),
 );
