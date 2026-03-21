@@ -15,14 +15,23 @@ export const reviewController = {
         });
       }
 
-      const player = await db.query.bookingPlayers.findFirst({
+      const booking = await db.query.bookings.findFirst({
+        where: eq(bookings.id, bookingId),
+      });
+
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+
+      const isOrganizer = booking.createdByUserId === userId;
+      const isPlayer = await db.query.bookingPlayers.findFirst({
         where: and(
           eq(bookingPlayers.bookingId, bookingId),
           eq(bookingPlayers.userId, userId),
         ),
       });
 
-      if (!player) {
+      if (!isOrganizer && !isPlayer) {
         return res.status(403).json({
           message: "User did not participate in this booking",
         });
