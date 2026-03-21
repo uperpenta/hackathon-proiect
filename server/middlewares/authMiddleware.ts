@@ -3,16 +3,22 @@ import { auth } from "../auth.js";
 
 export const authMiddleware = async (
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ) => {
+  try {
+    const session = await auth.api.getSession({
+      headers: new Headers(req.headers as any),
+    });
 
-  const session = await auth.api.getSession({
-    headers: req.headers
-  });
-
-  if (session) {
-    req.user = session.user;
+    if (session?.user) {
+      req.user = {
+        id: session.user.id,
+        email: session.user.email,
+      };
+    }
+  } catch (error) {
+    console.error("Auth middleware error:", error);
   }
 
   next();

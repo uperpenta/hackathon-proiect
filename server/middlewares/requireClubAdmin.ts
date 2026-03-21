@@ -11,7 +11,7 @@ export const requireClubAdmin = async (
   if (!req.user) {
     return res.status(401).json({ error: "Unauthorized" });
   }
-  const userId = String(req.user.id);
+  const userId = req.user.id;
   const clubId = Number(req.params.clubId);
 
   const admin = await db
