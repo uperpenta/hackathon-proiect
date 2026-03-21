@@ -56,6 +56,9 @@ export const createClub = (input: CreateClubInput): Promise<ApiClub> =>
 export const getPublicClubs = (): Promise<PublicClub[]> =>
   apiGet('/clubs/map');
 
+export const getPublicClub = (clubId: string): Promise<ApiClub> =>
+  apiGet(`/clubs/${clubId}`);
+
 export const getClubCourts = (clubId: string): Promise<ApiCourt[]> =>
   apiGet(`/clubs/${clubId}/courts`);
 

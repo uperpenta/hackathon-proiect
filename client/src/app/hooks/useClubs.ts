@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getPublicClubs,
+  getPublicClub,
   getAdminClubs,
   createClub,
   type CreateClubInput,
@@ -46,19 +47,7 @@ export function useClubs(filters?: { city?: string }) {
 export function useClub(id: string) {
   return useQuery({
     queryKey: ['club', id],
-    queryFn: async () => {
-      // Admin clubs have more detail; try those first
-      const adminClubs = await getAdminClubs().catch(() => [] as ApiClub[]);
-      const found = adminClubs.find((c) => c.id.toString() === id);
-      if (found) return mapToClub(found);
-
-      // Fall back to public map endpoint
-      const publicClubs = await getPublicClubs();
-      const pub = publicClubs.find((c) => c.id.toString() === id);
-      if (pub) return mapToClub(pub);
-
-      throw new Error('Club not found');
-    },
+    queryFn: () => getPublicClub(id).then(mapToClub),
     enabled: !!id,
   });
 }
