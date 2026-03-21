@@ -75,24 +75,13 @@ export const clubs = pgTable("club", {
   }).notNull(),
 });
 
-export const clubAdmins = pgTable(
-  "club_admin",
-  {
-    id: bigint("id", { mode: "number" })
-      .primaryKey()
-      .generatedAlwaysAsIdentity(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id),
-    clubId: bigint("club_id", { mode: "number" })
-      .notNull()
-      .references(() => clubs.id),
-    role: clubAdminRoleEnum("role").notNull(),
-  },
-  (table) => ({
-    uniqueAdmin: unique().on(table.userId, table.clubId),
-  }),
-);
+export const clubAdmins = pgTable("club_admin", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id),
+  role: clubAdminRoleEnum("role").notNull(),
+});
 
 export const courts = pgTable("court", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
