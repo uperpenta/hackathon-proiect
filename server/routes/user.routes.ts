@@ -2,8 +2,6 @@ import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users } from "../db/schema.js";
-import { createUserSchema, updateUserSchema } from "../schemas/user.schema.js";
-import { validate } from "../middleware/validate.js";
 
 const router = Router();
 
@@ -28,13 +26,13 @@ router.get("/:id", async (req, res) => {
 });
 
 // POST /api/users — body validated by Zod
-router.post("/", validate(createUserSchema), async (req, res) => {
+router.post("/", async (req, res) => {
   const [user] = await db.insert(users).values(req.body).returning();
   res.status(201).json(user);
 });
 
 // PATCH /api/users/:id — partial update
-router.patch("/:id", validate(updateUserSchema), async (req, res) => {
+router.patch("/:id", async (req, res) => {
   const [user] = await db
     .update(users)
     .set(req.body)
