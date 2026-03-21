@@ -5,7 +5,6 @@ import {
   CardActions,
   Typography,
   Button,
-  Chip,
   Box,
   Rating,
 } from "@mui/material";
@@ -59,52 +58,31 @@ export function ClubCard({ club }: ClubCardProps) {
           </Typography>
         </Box>
 
-        <Box className="flex items-center gap-2 mb-2">
-          <Rating
-            value={club.rating}
-            precision={0.1}
-            size="small"
-            readOnly
-            icon={<Star fontSize="inherit" />}
-          />
-          <Typography variant="body2" color="text.secondary">
-            {club.rating.toFixed(1)} ({club.reviewCount} recenzii)
+        {club.rating != null && club.rating > 0 && (
+          <Box className="flex items-center gap-2 mb-2">
+            <Rating
+              value={club.rating}
+              precision={0.1}
+              size="small"
+              readOnly
+              icon={<Star fontSize="inherit" />}
+            />
+            <Typography variant="body2" color="text.secondary">
+              {club.rating.toFixed(1)}
+              {club.reviewCount ? ` (${club.reviewCount} recenzii)` : ''}
+            </Typography>
+          </Box>
+        )}
+
+        {club.pricePerHour != null && club.pricePerHour > 0 && (
+          <Typography
+            variant="body2"
+            color="primary.main"
+            sx={{ mt: 2, fontWeight: 600 }}
+          >
+            de la {club.pricePerHour} RON/oră
           </Typography>
-        </Box>
-
-        <Box className="flex flex-wrap gap-1 mt-2">
-          {club.facilities.slice(0, 3).map((facility) => (
-            <Chip
-              key={facility}
-              label={facility}
-              size="small"
-              sx={{
-                bgcolor: "rgba(219, 229, 255, 0.5)",
-                color: "primary.main",
-                fontSize: "0.75rem",
-              }}
-            />
-          ))}
-          {club.facilities.length > 3 && (
-            <Chip
-              label={`+${club.facilities.length - 3}`}
-              size="small"
-              sx={{
-                bgcolor: "rgba(219, 229, 255, 0.5)",
-                color: "primary.main",
-                fontSize: "0.75rem",
-              }}
-            />
-          )}
-        </Box>
-
-        <Typography
-          variant="body2"
-          color="primary.main"
-          sx={{ mt: 2, fontWeight: 600 }}
-        >
-          de la {club.pricePerHour} RON/oră
-        </Typography>
+        )}
       </CardContent>
 
       <CardActions sx={{ p: 2, pt: 0 }}>

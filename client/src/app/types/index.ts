@@ -6,7 +6,7 @@ export interface User {
   email: string;
   avatar?: string;
   role: UserRole;
-  clubId?: string; // for clubAdmin and staff
+  clubId?: string;
 }
 
 export interface Club {
@@ -14,12 +14,13 @@ export interface Club {
   name: string;
   city: string;
   address: string;
-  description: string;
-  imageUrl: string; // Changed from 'image' to 'imageUrl'
-  rating: number;
-  reviewCount: number;
-  facilities: string[]; // Changed from 'amenities' to 'facilities'
-  pricePerHour: number;
+  description?: string;
+  imageUrl?: string;
+  rating?: number;
+  reviewCount?: number;
+  pricePerHour?: number;
+  latitude?: string;
+  longitude?: string;
 }
 
 export interface Court {
@@ -27,13 +28,19 @@ export interface Court {
   clubId: string;
   name: string;
   type: 'indoor' | 'outdoor';
-  surface: 'glass' | 'synthetic' | 'grass'; // Made more specific
+  surface: 'glass' | 'synthetic' | 'grass';
   available: boolean;
-  pricePerHour?: number; // Added optional price
-  features?: string[]; // Added optional features
+  pricePerHour?: number;
+  features?: string[];
 }
 
-export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show' | 'in-progress'; // Added 'no-show'
+export type BookingStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'cancelled'
+  | 'completed'
+  | 'no-show'
+  | 'in-progress';
 
 export interface Booking {
   id: string;
@@ -42,12 +49,12 @@ export interface Booking {
   clubId: string;
   courtName: string;
   clubName: string;
-  startTime: Date; // Changed from string to Date
-  endTime: Date; // Added endTime
-  duration: number; // in minutes
+  startTime: Date;
+  endTime: Date;
+  duration: number;
   status: BookingStatus;
   totalPrice: number;
-  paymentStatus: 'pending' | 'paid' | 'failed'; // Changed from isPaid to paymentStatus
+  paymentStatus: 'pending' | 'paid' | 'failed';
   isGroupBooking: boolean;
   groupCode?: string;
 }
@@ -68,8 +75,8 @@ export interface Review {
   userName: string;
   rating: number;
   comment: string;
-  createdAt: Date; // Changed from 'date' string to 'createdAt' Date
-  courtName?: string; // Added optional courtName
+  createdAt: Date;
+  courtName?: string;
 }
 
 export interface GroupBooking {
@@ -85,8 +92,8 @@ export interface GroupBooking {
 export interface TimeSlot {
   time: string;
   available: boolean;
-  courtId?: string; // Made optional
-  price?: number; // Added optional price
+  courtId?: string;
+  price?: number;
 }
 
 export interface AdminStats {

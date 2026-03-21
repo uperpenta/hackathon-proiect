@@ -47,12 +47,24 @@ async function isSlotAvailable(
       eq(courtSlots.date, bookingDate),
     ),
   });
-  return !existingSlots.some(
+
+  console.log("[isSlotAvailable] checking:", { courtId, bookingDate, startTimeStr, endTimeStr });
+  console.log("[isSlotAvailable] existing slots:", JSON.stringify(existingSlots, null, 2));
+
+  const conflict = existingSlots.find(
     (slot) =>
       (slot.status === "booked" || slot.status === "blocked") &&
       slot.startTime < endTimeStr &&
       slot.endTime > startTimeStr,
   );
+
+  if (conflict) {
+    console.log("[isSlotAvailable] CONFLICT found:", conflict);
+  } else {
+    console.log("[isSlotAvailable] no conflict, slot is available");
+  }
+
+  return !conflict;
 }
 
 function buildSlotValues(
@@ -77,6 +89,72 @@ function buildSlotValues(
 }
 
 export const paymentController = {
+  async getStripeRevenue(req: Request, res: Response) {
+    try {
+      const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+
+      const now = Math.floor(Date.now() / 1000);
+      const thirtyDaysAgo = now - 30 * 24 * 60 * 60;
+
+      const createdFilter: Stripe.RangeQueryParam = {
+        gte: startDate ? Math.floor(new Date(startDate).getTime() / 1000) : thirtyDaysAgo,
+        lte: endDate ? Math.floor(new Date(`${endDate}T23:59:59`).getTime() / 1000) : now,
+      };
+
+      const revenueByDate: Record<string, { revenue: number; bookings: number }> = {};
+
+      let hasMore = true;
+      let startingAfter: string | undefined;
+
+      while (hasMore) {
+        const list = await stripe.paymentIntents.list({
+          limit: 100,
+          created: createdFilter,
+          ...(startingAfter ? { starting_after: startingAfter } : {}),
+        });
+
+        for (const pi of list.data) {
+          if (pi.status !== "succeeded") continue;
+          const date = new Date(pi.created * 1000).toISOString().split("T")[0];
+          if (!revenueByDate[date]) revenueByDate[date] = { revenue: 0, bookings: 0 };
+          revenueByDate[date].revenue += pi.amount / 100;
+          revenueByDate[date].bookings += 1;
+        }
+
+        hasMore = list.has_more;
+        if (hasMore && list.data.length > 0) {
+          startingAfter = list.data[list.data.length - 1].id;
+        }
+      }
+
+      const result = Object.entries(revenueByDate)
+        .map(([date, { revenue, bookings }]) => ({ date, revenue: parseFloat(revenue.toFixed(2)), bookings }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      return res.json(result);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ message: "Failed to fetch Stripe revenue" });
+    }
+  },
+
+  async checkAvailability(req: Request, res: Response) {
+    const courtId = Number(req.query.courtId);
+    const date = req.query.date as string;
+    const startHour = Number(req.query.startHour);
+    const endHour = Number(req.query.endHour);
+
+    if (!courtId || !date || isNaN(startHour) || isNaN(endHour)) {
+      return res.status(400).json({ message: "courtId, date, startHour, endHour are required" });
+    }
+    if (startHour >= endHour) {
+      return res.status(400).json({ message: "startHour must be before endHour" });
+    }
+
+    const available = await isSlotAvailable(courtId, date, toTimeStr(startHour), toTimeStr(endHour));
+    return res.json({ available });
+  },
+
   async calculatePrice(req: Request, res: Response) {
     try {
       const courtId = Number(req.query.courtId);
@@ -321,6 +399,40 @@ export const paymentController = {
       console.error(error);
       return res.status(500).json({ message: "Failed to create payment intent" });
     }
+  },
+
+  async previewJoinBooking(req: Request, res: Response) {
+    const code = req.params.code as string;
+
+    const booking = await db.query.bookings.findFirst({
+      where: eq(bookings.joinCode, code),
+      with: {
+        players: true,
+        court: { with: { club: { columns: { id: true, name: true, city: true, address: true } } } },
+      },
+    });
+
+    if (!booking) return res.status(404).json({ message: "Invalid join code" });
+    if (booking.paymentMode !== "split") {
+      return res.status(400).json({ message: "This booking does not use split payment" });
+    }
+    if (booking.players.length >= SPLIT_PLAYER_COUNT) {
+      return res.status(409).json({ message: "This booking is already full" });
+    }
+
+    const shareAmount = Number(booking.totalPrice) / SPLIT_PLAYER_COUNT;
+
+    return res.json({
+      bookingId: booking.id,
+      bookingDate: booking.bookingDate,
+      startTime: booking.startTime,
+      endTime: booking.endTime,
+      totalPrice: Number(booking.totalPrice),
+      shareAmount,
+      currency: "RON",
+      spotsLeft: SPLIT_PLAYER_COUNT - booking.players.length,
+      court: booking.court,
+    });
   },
 
   async joinSplitBooking(req: Request, res: Response) {

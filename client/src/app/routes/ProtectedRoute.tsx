@@ -12,6 +12,8 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
   const { isAuthenticated, user, loading } = useAuth();
 
+  console.log("[ProtectedRoute] loading:", loading, "isAuthenticated:", isAuthenticated, "user:", user?.role ?? null, "allowedRoles:", allowedRoles ?? null);
+
   if (loading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">

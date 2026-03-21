@@ -15,37 +15,20 @@ import {
   MenuItem,
   Grid,
 } from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download } from '@mui/icons-material';
 import { format } from 'date-fns';
 import { ro } from 'date-fns/locale';
 import { toast } from 'sonner';
-import { updateBookingStatus } from '../api/bookings';
 import { PageHeader } from '../components/PageHeader';
 import { LoadingState } from '../components/LoadingState';
 import { EmptyState } from '../components/EmptyState';
 import { StatusChip } from '../components/StatusChip';
 import { useBookings } from '../hooks/useBookings';
 import { exportBookingsToCSV } from '../utils/exportUtils';
-import type { BookingStatus } from '../types';
 
 export const AdminBookings: React.FC = () => {
-  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>('all');
-
   const { data: bookings, isLoading, error } = useBookings();
-
-  const updateStatusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: BookingStatus }) =>
-      updateBookingStatus(id, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      toast.success('Status actualizat cu succes');
-    },
-    onError: () => {
-      toast.error('Eroare la actualizarea statusului');
-    },
-  });
 
   if (isLoading) {
     return <LoadingState message="Se incarca rezervarile..." />;
@@ -124,7 +107,7 @@ export const AdminBookings: React.FC = () => {
                 <TableCell sx={{ fontWeight: 600 }}>Durata</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Pret</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Actiuni</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Plata</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -146,40 +129,7 @@ export const AdminBookings: React.FC = () => {
                   </TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>{booking.totalPrice} RON</TableCell>
                   <TableCell>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      {booking.status === 'pending' && (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="primary"
-                          onClick={() =>
-                            updateStatusMutation.mutate({
-                              id: booking.id,
-                              status: 'confirmed',
-                            })
-                          }
-                          disabled={updateStatusMutation.isPending}
-                        >
-                          Confirma
-                        </Button>
-                      )}
-                      {booking.status === 'confirmed' && (
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="success"
-                          onClick={() =>
-                            updateStatusMutation.mutate({
-                              id: booking.id,
-                              status: 'completed',
-                            })
-                          }
-                          disabled={updateStatusMutation.isPending}
-                        >
-                          Completeaza
-                        </Button>
-                      )}
-                    </Box>
+                    <StatusChip status={booking.paymentStatus === 'paid' ? 'confirmed' : 'pending'} />
                   </TableCell>
                 </TableRow>
               ))}

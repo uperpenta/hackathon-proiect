@@ -30,7 +30,7 @@ export const ClubListing = () => {
         const query = filters.searchQuery.toLowerCase();
         const matchesName = club.name.toLowerCase().includes(query);
         const matchesCity = club.city.toLowerCase().includes(query);
-        const matchesDescription = club.description
+        const matchesDescription = (club.description ?? '')
           .toLowerCase()
           .includes(query);
         if (!matchesName && !matchesCity && !matchesDescription) return false;

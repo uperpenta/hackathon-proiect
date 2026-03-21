@@ -22,7 +22,7 @@ export const getNavigationItems = (role?: UserRole): NavigationItem[] => {
       { label: 'Admin', path: '/admin' },
       { label: 'Rezervari', path: '/admin/bookings' },
       { label: 'Venituri', path: '/admin/revenue' },
-      { label: 'Analytics', path: '/admin/analytics' },
+      { label: 'Analytics (Soon)', path: '/admin/analytics' },
     );
   }
 

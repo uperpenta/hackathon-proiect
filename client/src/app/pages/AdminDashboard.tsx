@@ -3,12 +3,20 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
+  Collapse,
   Container,
+  Divider,
   Grid,
   IconButton,
   MenuItem,
   Paper,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
   TextField,
   Typography,
 } from '@mui/material';
@@ -18,21 +26,172 @@ import {
   CalendarMonth,
   CheckCircle,
   DeleteOutline,
-  Pending,
-  People,
+  ExpandLess,
+  ExpandMore,
+  SportsScore,
+  Park,
   Store,
-  TrendingUp,
 } from '@mui/icons-material';
 import { toast } from 'sonner';
 import { LoadingState, PageHeader, SummaryCard } from '../components';
-import { useAdminStats, useCreateClubWithCourts } from '../hooks';
+import { useAdminStats, useCreateClubWithCourts, useAdminClubs, usePricingRules, useAddPricingRule, useDeletePricingRule } from '../hooks';
+import type { ApiClub } from '../api/clubs';
+
+const DAY_NAMES = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+
+interface PricingRuleFormState {
+  dayOfTheWeek: number;
+  startHour: number;
+  endHour: number;
+  pricePerHour: string;
+}
+
+const emptyRule = (): PricingRuleFormState => ({
+  dayOfTheWeek: 1,
+  startHour: 8,
+  endHour: 22,
+  pricePerHour: '',
+});
+
+function ClubPricingPanel({ club }: { club: ApiClub }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<PricingRuleFormState>(emptyRule());
+  const { data: rules = [], isLoading } = usePricingRules(club.id);
+  const addRule = useAddPricingRule(club.id);
+  const deleteRule = useDeletePricingRule(club.id);
+
+  const handleAdd = () => {
+    if (!form.pricePerHour || form.endHour <= form.startHour) {
+      toast.error('Completeaza toate câmpurile corect (ora sfârșit > ora început)');
+      return;
+    }
+    addRule.mutate(
+      { ...form, pricePerHour: form.pricePerHour },
+      {
+        onSuccess: () => { toast.success('Regulă adăugată'); setForm(emptyRule()); },
+        onError: () => toast.error('Eroare la adăugarea regulii'),
+      },
+    );
+  };
+
+  const handleDelete = (ruleId: number) => {
+    deleteRule.mutate(ruleId, {
+      onSuccess: () => toast.success('Regulă ștearsă'),
+      onError: () => toast.error('Eroare la ștergerea regulii'),
+    });
+  };
+
+  return (
+    <Box sx={{ mt: 2 }}>
+      <Button
+        size="small"
+        startIcon={open ? <ExpandLess /> : <ExpandMore />}
+        onClick={() => setOpen((v) => !v)}
+        sx={{ textTransform: 'none' }}
+      >
+        Prețuri dinamice ({rules.length} reguli)
+      </Button>
+
+      <Collapse in={open}>
+        <Box sx={{ mt: 2 }}>
+          {/* Existing rules table */}
+          {!isLoading && rules.length > 0 && (
+            <Table size="small" sx={{ mb: 2 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Zi</TableCell>
+                  <TableCell>Interval</TableCell>
+                  <TableCell>Preț/oră</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rules.map((rule) => (
+                  <TableRow key={rule.id}>
+                    <TableCell>{DAY_NAMES[rule.dayOfTheWeek]}</TableCell>
+                    <TableCell>
+                      {String(rule.startHour).padStart(2, '0')}:00 – {String(rule.endHour).padStart(2, '0')}:00
+                    </TableCell>
+                    <TableCell>{parseFloat(rule.pricePerHour).toFixed(0)} RON</TableCell>
+                    <TableCell align="right">
+                      <IconButton size="small" color="error" onClick={() => handleDelete(rule.id)} disabled={deleteRule.isPending}>
+                        <DeleteOutline fontSize="small" />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {!isLoading && rules.length === 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Nicio regulă de preț. Se folosește prețul de bază ({parseFloat(club.basePricePerHour).toFixed(0)} RON/h).
+            </Typography>
+          )}
+
+          {/* Add rule form */}
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>Adaugă regulă</Typography>
+          <Grid container spacing={1.5} alignItems="flex-end">
+            <Grid size={{ xs: 12, sm: 3 }}>
+              <TextField
+                select fullWidth size="small" label="Zi"
+                value={form.dayOfTheWeek}
+                onChange={(e) => setForm((f) => ({ ...f, dayOfTheWeek: Number(e.target.value) }))}
+              >
+                {DAY_NAMES.map((name, i) => (
+                  <MenuItem key={i} value={i}>{name}</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 6, sm: 2 }}>
+              <TextField
+                select fullWidth size="small" label="De la"
+                value={form.startHour}
+                onChange={(e) => setForm((f) => ({ ...f, startHour: Number(e.target.value) }))}
+              >
+                {HOURS.map((h) => (
+                  <MenuItem key={h} value={h}>{String(h).padStart(2, '0')}:00</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 6, sm: 2 }}>
+              <TextField
+                select fullWidth size="small" label="Până la"
+                value={form.endHour}
+                onChange={(e) => setForm((f) => ({ ...f, endHour: Number(e.target.value) }))}
+              >
+                {HOURS.filter((h) => h > form.startHour).map((h) => (
+                  <MenuItem key={h} value={h}>{String(h).padStart(2, '0')}:00</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 8, sm: 3 }}>
+              <TextField
+                fullWidth size="small" label="Preț/oră (RON)" type="number"
+                value={form.pricePerHour}
+                onChange={(e) => setForm((f) => ({ ...f, pricePerHour: e.target.value }))}
+              />
+            </Grid>
+            <Grid size={{ xs: 4, sm: 2 }}>
+              <Button
+                fullWidth variant="contained" size="small"
+                onClick={handleAdd}
+                disabled={addRule.isPending}
+                startIcon={<Add />}
+              >
+                Adaugă
+              </Button>
+            </Grid>
+          </Grid>
+        </Box>
+      </Collapse>
+    </Box>
+  );
+}
 
 interface CourtFormState {
-  name: string;
-  type: 'indoor' | 'outdoor';
-  surface: 'glass' | 'synthetic' | 'grass';
-  pricePerHour: string;
-  features: string;
+  indoor: boolean;
 }
 
 interface ClubFormState {
@@ -40,66 +199,45 @@ interface ClubFormState {
   city: string;
   address: string;
   description: string;
-  imageUrl: string;
-  facilities: string;
-  pricePerHour: string;
+  basePricePerHour: string;
+  latitude: string;
+  longitude: string;
 }
 
-const emptyCourt = (): CourtFormState => ({
-  name: '',
-  type: 'indoor',
-  surface: 'glass',
-  pricePerHour: '',
-  features: '',
-});
+const emptyCourt = (): CourtFormState => ({ indoor: false });
 
 const emptyClub: ClubFormState = {
   name: '',
   city: '',
   address: '',
   description: '',
-  imageUrl: '',
-  facilities: '',
-  pricePerHour: '',
+  basePricePerHour: '',
+  latitude: '',
+  longitude: '',
 };
 
 export const AdminDashboard: React.FC = () => {
-  const { data: stats, isLoading, error } = useAdminStats();
+  const { data: stats, isLoading: statsLoading } = useAdminStats();
+  const { data: adminClubs, isLoading: clubsLoading } = useAdminClubs();
   const createClubMutation = useCreateClubWithCourts();
   const [clubForm, setClubForm] = useState<ClubFormState>(emptyClub);
   const [courts, setCourts] = useState<CourtFormState[]>([emptyCourt()]);
 
   const handleClubFieldChange = (field: keyof ClubFormState, value: string) => {
-    setClubForm((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setClubForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleCourtFieldChange = (
-    index: number,
-    field: keyof CourtFormState,
-    value: string,
-  ) => {
-    setCourts((prev) =>
-      prev.map((court, courtIndex) =>
-        courtIndex === index
-          ? {
-              ...court,
-              [field]: value,
-            }
-          : court,
-      ),
-    );
-  };
-
-  const handleAddCourt = () => {
-    setCourts((prev) => [...prev, emptyCourt()]);
-  };
+  const handleAddCourt = () => setCourts((prev) => [...prev, emptyCourt()]);
 
   const handleRemoveCourt = (index: number) => {
     setCourts((prev) =>
-      prev.length === 1 ? prev : prev.filter((_, courtIndex) => courtIndex !== index),
+      prev.length === 1 ? prev : prev.filter((_, i) => i !== index),
+    );
+  };
+
+  const handleToggleIndoor = (index: number) => {
+    setCourts((prev) =>
+      prev.map((c, i) => (i === index ? { ...c, indoor: !c.indoor } : c)),
     );
   };
 
@@ -108,17 +246,9 @@ export const AdminDashboard: React.FC = () => {
       !clubForm.name.trim() ||
       !clubForm.city.trim() ||
       !clubForm.address.trim() ||
-      !clubForm.description.trim() ||
-      !clubForm.pricePerHour.trim()
+      !clubForm.basePricePerHour.trim()
     ) {
-      toast.error('Completeaza toate campurile obligatorii ale clubului');
-      return;
-    }
-
-    const invalidCourt = courts.find((court) => !court.name.trim() || !court.pricePerHour.trim());
-
-    if (invalidCourt) {
-      toast.error('Fiecare teren trebuie sa aiba nume si pret');
+      toast.error('Completeaza toate campurile obligatorii');
       return;
     }
 
@@ -128,48 +258,28 @@ export const AdminDashboard: React.FC = () => {
           name: clubForm.name.trim(),
           city: clubForm.city.trim(),
           address: clubForm.address.trim(),
-          description: clubForm.description.trim(),
-          imageUrl: clubForm.imageUrl.trim(),
-          facilities: clubForm.facilities
-            .split(',')
-            .map((item) => item.trim())
-            .filter(Boolean),
-          pricePerHour: Number(clubForm.pricePerHour),
+          description: clubForm.description.trim() || undefined,
+          basePricePerHour: clubForm.basePricePerHour.trim(),
+          latitude: clubForm.latitude.trim() || undefined,
+          longitude: clubForm.longitude.trim() || undefined,
         },
-        courts: courts.map((court) => ({
-          name: court.name.trim(),
-          type: court.type,
-          surface: court.surface,
-          pricePerHour: Number(court.pricePerHour),
-          features: court.features
-            .split(',')
-            .map((item) => item.trim())
-            .filter(Boolean),
-        })),
+        courts,
       },
       {
         onSuccess: (result) => {
-          toast.success(`Clubul ${result.club.name} a fost adaugat cu succes`);
+          toast.success(`Clubul "${result.club.name}" a fost creat cu succes`);
           setClubForm(emptyClub);
           setCourts([emptyCourt()]);
         },
-        onError: () => {
-          toast.error('Nu am reusit sa adaug clubul');
+        onError: (err: Error) => {
+          toast.error(err.message || 'Nu am reusit sa creez clubul');
         },
       },
     );
   };
 
-  if (isLoading) {
-    return <LoadingState message="Se incarca statisticile..." />;
-  }
-
-  if (error) {
-    return (
-      <Container maxWidth="lg">
-        <Typography color="error">Eroare la incarcarea datelor</Typography>
-      </Container>
-    );
+  if (statsLoading || clubsLoading) {
+    return <LoadingState message="Se incarca dashboard-ul..." />;
   }
 
   return (
@@ -179,80 +289,121 @@ export const AdminDashboard: React.FC = () => {
         subtitle="Privire de ansamblu si administrare cluburi"
       />
 
+      {/* Stats */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <SummaryCard
-            title="Total Rezervari"
-            value={stats?.totalBookings || 0}
+            title="Rezervari Azi"
+            value={stats?.totalBookings ?? 0}
             icon={CalendarMonth}
             color="primary"
-            trend={{ value: 12, direction: 'up' }}
-            subtitle="fata de luna trecuta"
+            subtitle="din cluburile tale"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <SummaryCard
-            title="Venituri Totale"
-            value={`${stats?.totalRevenue || 0} RON`}
+            title="Venituri Azi"
+            value={`${(stats?.totalRevenue ?? 0).toFixed(0)} RON`}
             icon={AttachMoney}
             color="success"
-            trend={{ value: 8, direction: 'up' }}
-            subtitle="din aceasta luna"
+            subtitle="din toate cluburile"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <SummaryCard
-            title="Rezervari Active"
-            value={stats?.activeBookings || 0}
-            icon={Pending}
-            color="info"
-            subtitle="in asteptare"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <SummaryCard
-            title="Rezervari Completate"
-            value={stats?.completedBookings || 0}
-            icon={CheckCircle}
-            color="success"
-            subtitle="finalizate cu succes"
-          />
-        </Grid>
-      </Grid>
-
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid size={{ xs: 12, md: 4 }}>
           <SummaryCard
             title="Cluburi Active"
-            value={stats?.totalClubs || 0}
+            value={stats?.totalClubs ?? 0}
             icon={Store}
-            color="primary"
-            subtitle="pe platforma"
-          />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <SummaryCard
-            title="Utilizatori Inregistrati"
-            value={stats?.totalUsers || 0}
-            icon={People}
             color="info"
-            trend={{ value: 15, direction: 'up' }}
-            subtitle="fata de luna trecuta"
+            subtitle="administrate de tine"
           />
         </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <SummaryCard
-            title="Rata Ocupare"
-            value={`${stats?.occupancyRate || 0}%`}
-            icon={TrendingUp}
+            title="Terenuri Totale"
+            value={stats?.completedBookings ?? 0}
+            icon={CheckCircle}
             color="warning"
-            trend={{ value: 5, direction: 'up' }}
-            subtitle="medie saptamanala"
+            subtitle="in toate cluburile"
           />
         </Grid>
       </Grid>
 
-      <Paper sx={{ p: { xs: 2, md: 3 }, border: '1px solid', borderColor: 'divider', mb: 4 }}>
+      {/* Existing clubs */}
+      {adminClubs && adminClubs.length > 0 && (
+        <Box sx={{ mb: 4 }}>
+          <Typography variant="h5" sx={{ mb: 2, fontWeight: 600 }}>
+            Cluburile Tale
+          </Typography>
+          <Stack spacing={2}>
+            {adminClubs.map((club) => (
+              <Paper
+                key={club.id}
+                sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    flexWrap: 'wrap',
+                    gap: 1,
+                  }}
+                >
+                  <Box>
+                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                      {club.name}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {club.city} · {club.address}
+                    </Typography>
+                    {club.description && (
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mt: 0.5 }}
+                      >
+                        {club.description}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Typography
+                    variant="h6"
+                    color="primary"
+                    sx={{ fontWeight: 700 }}
+                  >
+                    {parseFloat(club.basePricePerHour).toFixed(0)} RON/h
+                  </Typography>
+                </Box>
+
+                {club.courts && club.courts.length > 0 && (
+                  <>
+                    <Divider sx={{ my: 2 }} />
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                      {club.courts.map((court) => (
+                        <Chip
+                          key={court.id}
+                          icon={court.indoor ? <SportsScore /> : <Park />}
+                          label={court.indoor ? 'Indoor' : 'Outdoor'}
+                          size="small"
+                          variant="outlined"
+                        />
+                      ))}
+                    </Box>
+                  </>
+                )}
+                <Divider sx={{ my: 2 }} />
+                <ClubPricingPanel club={club} />
+              </Paper>
+            ))}
+          </Stack>
+        </Box>
+      )}
+
+      {/* Create club form */}
+      <Paper
+        sx={{ p: { xs: 2, md: 3 }, border: '1px solid', borderColor: 'divider' }}
+      >
         <Box
           sx={{
             display: 'flex',
@@ -268,7 +419,7 @@ export const AdminDashboard: React.FC = () => {
               Adauga club nou
             </Typography>
             <Typography color="text.secondary">
-              Creeaza un club nou si configureaza terenurile lui dintr-un singur pas.
+              Creeaza un club nou si adauga terenurile lui.
             </Typography>
           </Box>
           <Button variant="outlined" startIcon={<Add />} onClick={handleAddCourt}>
@@ -277,6 +428,7 @@ export const AdminDashboard: React.FC = () => {
         </Box>
 
         <Stack spacing={3}>
+          {/* Club fields */}
           <Box>
             <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
               Date club
@@ -285,84 +437,123 @@ export const AdminDashboard: React.FC = () => {
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   fullWidth
+                  required
                   label="Nume club"
                   value={clubForm.name}
-                  onChange={(event) => handleClubFieldChange('name', event.target.value)}
+                  onChange={(e) => handleClubFieldChange('name', e.target.value)}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   fullWidth
+                  required
                   label="Oras"
                   value={clubForm.city}
-                  onChange={(event) => handleClubFieldChange('city', event.target.value)}
+                  onChange={(e) => handleClubFieldChange('city', e.target.value)}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 8 }}>
                 <TextField
                   fullWidth
+                  required
                   label="Adresa"
                   value={clubForm.address}
-                  onChange={(event) => handleClubFieldChange('address', event.target.value)}
+                  onChange={(e) =>
+                    handleClubFieldChange('address', e.target.value)
+                  }
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 4 }}>
                 <TextField
                   fullWidth
-                  label="Pret de baza pe ora"
+                  required
+                  label="Pret de baza pe ora (RON)"
                   type="number"
-                  value={clubForm.pricePerHour}
-                  onChange={(event) => handleClubFieldChange('pricePerHour', event.target.value)}
+                  value={clubForm.basePricePerHour}
+                  onChange={(e) =>
+                    handleClubFieldChange('basePricePerHour', e.target.value)
+                  }
                 />
               </Grid>
               <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   multiline
-                  minRows={3}
-                  label="Descriere"
+                  minRows={2}
+                  label="Descriere (optional)"
                   value={clubForm.description}
-                  onChange={(event) => handleClubFieldChange('description', event.target.value)}
+                  onChange={(e) =>
+                    handleClubFieldChange('description', e.target.value)
+                  }
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   fullWidth
-                  label="Facilitati"
-                  placeholder="Parcare, Dus, Bar"
-                  value={clubForm.facilities}
-                  onChange={(event) => handleClubFieldChange('facilities', event.target.value)}
-                  helperText="Separate prin virgula"
+                  label="Latitudine (optional)"
+                  placeholder="44.4268"
+                  value={clubForm.latitude}
+                  onChange={(e) =>
+                    handleClubFieldChange('latitude', e.target.value)
+                  }
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   fullWidth
-                  label="URL imagine"
-                  placeholder="https://..."
-                  value={clubForm.imageUrl}
-                  onChange={(event) => handleClubFieldChange('imageUrl', event.target.value)}
+                  label="Longitudine (optional)"
+                  placeholder="26.1025"
+                  value={clubForm.longitude}
+                  onChange={(e) =>
+                    handleClubFieldChange('longitude', e.target.value)
+                  }
                 />
               </Grid>
             </Grid>
           </Box>
 
+          {/* Courts */}
           <Box>
             <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-              Terenuri
+              Terenuri ({courts.length})
             </Typography>
             <Stack spacing={2}>
               {courts.map((court, index) => (
-                <Paper key={`court-form-${index}`} variant="outlined" sx={{ p: 2, borderStyle: 'dashed' }}>
+                <Paper
+                  key={index}
+                  variant="outlined"
+                  sx={{ p: 2, borderStyle: 'dashed' }}
+                >
                   <Box
                     sx={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      mb: 2,
                     }}
                   >
-                    <Typography sx={{ fontWeight: 600 }}>Teren {index + 1}</Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Typography sx={{ fontWeight: 600 }}>
+                        Teren {index + 1}
+                      </Typography>
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Chip
+                          icon={<SportsScore />}
+                          label="Indoor"
+                          clickable
+                          color={court.indoor ? 'primary' : 'default'}
+                          variant={court.indoor ? 'filled' : 'outlined'}
+                          onClick={() => handleToggleIndoor(index)}
+                        />
+                        <Chip
+                          icon={<Park />}
+                          label="Outdoor"
+                          clickable
+                          color={!court.indoor ? 'primary' : 'default'}
+                          variant={!court.indoor ? 'filled' : 'outlined'}
+                          onClick={() => handleToggleIndoor(index)}
+                        />
+                      </Box>
+                    </Box>
                     <IconButton
                       color="error"
                       onClick={() => handleRemoveCourt(index)}
@@ -371,68 +562,14 @@ export const AdminDashboard: React.FC = () => {
                       <DeleteOutline />
                     </IconButton>
                   </Box>
-
-                  <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                      <TextField
-                        fullWidth
-                        label="Nume teren"
-                        value={court.name}
-                        onChange={(event) => handleCourtFieldChange(index, 'name', event.target.value)}
-                      />
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 2 }}>
-                      <TextField
-                        select
-                        fullWidth
-                        label="Tip"
-                        value={court.type}
-                        onChange={(event) => handleCourtFieldChange(index, 'type', event.target.value)}
-                      >
-                        <MenuItem value="indoor">Indoor</MenuItem>
-                        <MenuItem value="outdoor">Outdoor</MenuItem>
-                      </TextField>
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 3 }}>
-                      <TextField
-                        select
-                        fullWidth
-                        label="Suprafata"
-                        value={court.surface}
-                        onChange={(event) => handleCourtFieldChange(index, 'surface', event.target.value)}
-                      >
-                        <MenuItem value="glass">Glass</MenuItem>
-                        <MenuItem value="synthetic">Synthetic</MenuItem>
-                        <MenuItem value="grass">Grass</MenuItem>
-                      </TextField>
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 3 }}>
-                      <TextField
-                        fullWidth
-                        type="number"
-                        label="Pret pe ora"
-                        value={court.pricePerHour}
-                        onChange={(event) => handleCourtFieldChange(index, 'pricePerHour', event.target.value)}
-                      />
-                    </Grid>
-                    <Grid size={{ xs: 12 }}>
-                      <TextField
-                        fullWidth
-                        label="Feature-uri"
-                        placeholder="Iluminare LED, Vestiar aproape, Premium"
-                        value={court.features}
-                        onChange={(event) => handleCourtFieldChange(index, 'features', event.target.value)}
-                        helperText="Separate prin virgula"
-                      />
-                    </Grid>
-                  </Grid>
                 </Paper>
               ))}
             </Stack>
           </Box>
 
           <Alert severity="info">
-            Clubul nou va aparea imediat in listarea de cluburi si in detalii, impreuna cu terenurile create aici.
+            Preturile per teren pot fi configurate prin reguli de pret dupa
+            crearea clubului.
           </Alert>
 
           <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -447,17 +584,6 @@ export const AdminDashboard: React.FC = () => {
           </Box>
         </Stack>
       </Paper>
-
-      <Box>
-        <Typography variant="h5" sx={{ mb: 3, fontWeight: 600 }}>
-          Activitate Recenta
-        </Typography>
-        <Paper sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}>
-          <Typography color="text.secondary">
-            Poti administra rezervarile si veniturile din sectiunile dedicate din topbar.
-          </Typography>
-        </Paper>
-      </Box>
     </Container>
   );
 };

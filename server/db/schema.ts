@@ -84,8 +84,6 @@ export const clubs = pgTable("club", {
 
   imageUrl: varchar("image_url", { length: 500 }),
 
-  facilities: text("facilities").array(),
-
   latitude: decimal("latitude", { precision: 10, scale: 7 }),
 
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
@@ -186,8 +184,9 @@ export const reviews = pgTable("review", {
     .notNull()
     .references(() => user.id),
   bookingId: bigint("booking_id", { mode: "number" })
-    .notNull()
     .references(() => bookings.id),
+  clubId: bigint("club_id", { mode: "number" })
+    .references(() => clubs.id),
   rating: integer("rating").notNull(),
   comment: text("comment"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

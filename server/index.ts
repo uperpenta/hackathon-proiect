@@ -6,6 +6,8 @@ import clubRoutes from "./routes/club.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
+import courtRoutes from "./routes/court.routes.js";
+import userRoutes from "./routes/user.routes.js";
 // import waitlistRoutes from "./routes/waitlist.routes.js";
 import { handleWebhook } from "./controllers/payment.controller.js";
 
@@ -28,10 +30,12 @@ app.get("/api/health", (_req, res) => {
 });
 app.use("/admin", adminRoutes);
 app.use("/clubs", clubRoutes);
+app.use("/clubs", courtRoutes);
 
 
 app.use("/reviews", reviewRoutes);
 app.use("/payments", paymentRoutes);
 app.use("/bookings", bookingRoutes);
+app.use("/api/users", userRoutes);
 // app.use("/waitlist", waitlistRoutes);
 app.listen(3001, () => console.log("Server on http://localhost:3001"));

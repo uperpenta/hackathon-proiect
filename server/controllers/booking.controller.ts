@@ -6,13 +6,35 @@ import { bookings, bookingPlayers, courtSlots, payments } from "../db/schema.js"
 export async function getUserBookings(req: Request, res: Response) {
   if (!req.user) return res.status(401).json({ message: "Unauthorized" });
 
-  const userBookings = await db.query.bookings.findMany({
+  const clubColumns = { id: true, name: true, city: true, address: true, basePricePerHour: true } as const;
+
+  // Bookings the user created
+  const createdBookings = await db.query.bookings.findMany({
     where: eq(bookings.createdByUserId, req.user.id),
-    with: { court: { with: { club: true } }, players: true },
+    with: { court: { with: { club: { columns: clubColumns } } }, players: true },
     orderBy: [desc(bookings.createdAt)],
   });
 
-  return res.json(userBookings);
+  // Bookings the user joined as a player (split bookings via join code)
+  const joinedPlayers = await db.query.bookingPlayers.findMany({
+    where: eq(bookingPlayers.userId, req.user.id),
+    with: {
+      booking: {
+        with: { court: { with: { club: { columns: clubColumns } } }, players: true },
+      },
+    },
+  });
+
+  const joinedBookings = joinedPlayers
+    .map((p) => p.booking)
+    .filter((b) => b.createdByUserId !== req.user!.id); // exclude own bookings already in createdBookings
+
+  // Merge and sort by createdAt
+  const all = [...createdBookings, ...joinedBookings].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+
+  return res.json(all);
 }
 
 export async function getBookingById(req: Request, res: Response) {
@@ -20,9 +42,10 @@ export async function getBookingById(req: Request, res: Response) {
 
   const bookingId = Number(req.params.bookingId);
 
+  const clubColumns = { id: true, name: true, city: true, address: true, basePricePerHour: true } as const;
   const booking = await db.query.bookings.findFirst({
     where: eq(bookings.id, bookingId),
-    with: { court: { with: { club: true } } },
+    with: { court: { with: { club: { columns: clubColumns } } } },
   });
 
   if (!booking) return res.status(404).json({ message: "Booking not found" });

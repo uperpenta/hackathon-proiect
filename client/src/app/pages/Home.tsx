@@ -12,6 +12,7 @@ import SportsTennisIcon from "@mui/icons-material/SportsTennis";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import GroupsIcon from "@mui/icons-material/Groups";
 import { motion } from "motion/react";
+import auroraImg from "../../../assets/Aurora-19.png";
 
 const MotionBox = motion.create(Box);
 const MotionCard = motion.create(Card);
@@ -56,10 +57,13 @@ export const Home: React.FC = () => {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6 }}
         sx={{
-          bgcolor: "primary.dark",
           color: "white",
           py: 12,
           textAlign: "center",
+          backgroundImage: `linear-gradient(rgba(0,40,80,0.55), rgba(0,40,80,0.55)), url(${auroraImg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
         }}
       >
         <Container maxWidth="lg">
@@ -67,6 +71,7 @@ export const Home: React.FC = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
+            
           >
             <Typography variant="h2" gutterBottom>
               Descoperă și Rezervă Terenuri de Padel

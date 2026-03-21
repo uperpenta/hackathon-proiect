@@ -1,51 +1,31 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { createGroupBooking, joinByCode, getGroupBooking } from '../api/groups';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { joinSplitBooking } from '../api/payments';
 import { toast } from 'sonner';
-import type { Booking } from '../types';
-
-interface CreateGroupBookingParams {
-  bookingData: Omit<Booking, 'id' | 'groupCode'>;
-  maxParticipants: number;
-}
-
-export function useCreateGroupBooking() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (params: CreateGroupBookingParams) => createGroupBooking(params),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      queryClient.invalidateQueries({ queryKey: ['availability'] });
-      toast.success('Rezervare de grup creată cu succes!');
-    },
-    onError: (error: any) => {
-      toast.error(error.message || 'Eroare la crearea rezervării de grup');
-    },
-  });
-}
 
 export function useJoinGroup() {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ code, userId }: { code: string; userId: string }) => 
-      joinByCode(code, userId),
+    mutationFn: ({ code }: { code: string; userId?: string }) =>
+      joinSplitBooking(code),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      queryClient.invalidateQueries({ queryKey: ['groups'] });
-      toast.success('Te-ai alăturat rezervării de grup cu succes!');
+      toast.success('Te-ai alăturat rezervării cu succes!');
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error(error.message || 'Eroare la alăturarea la grup');
     },
   });
 }
 
-export function useGroupBookingByCode(code: string) {
-  return useQuery({
-    queryKey: ['group', code],
-    queryFn: () => getGroupBooking(code),
-    enabled: !!code && code.length >= 6,
-    retry: false,
+// Handled inline in BookingFlow via createPaymentIntent
+export function useCreateGroupBooking() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (_: unknown) => ({ code: '', bookingId: '' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['bookings'] }),
   });
+}
+
+export function useGroupBookingByCode(_code: string) {
+  return { data: null, isLoading: false, error: null };
 }

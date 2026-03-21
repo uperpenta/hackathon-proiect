@@ -1,45 +1,43 @@
+import { apiGet, apiPost, apiRequest } from '../lib/api-client';
 import type { Review } from '../types';
 
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+interface ApiReview {
+  id: number;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
 
-let mockReviews: Review[] = [
-  {
-    id: 'review-1',
-    clubId: 'club-1',
-    userId: '1',
-    userName: 'Alex Popescu',
-    rating: 5,
-    comment: 'Terenuri excelente și personal foarte amabil. Recomand cu încredere!',
-    createdAt: new Date('2026-03-15T14:30:00'),
-    courtName: 'Teren 1',
-  },
-  {
-    id: 'review-2',
-    clubId: 'club-1',
-    userId: '2',
-    userName: 'Maria Ion',
-    rating: 4,
-    comment: 'Foarte bun, singura problemă e că uneori e foarte aglomerat.',
-    createdAt: new Date('2026-03-10T11:20:00'),
-  },
-];
+function toReview(r: ApiReview, clubId: string): Review {
+  return {
+    id: String(r.id),
+    clubId,
+    userId: r.userId,
+    userName: r.userName,
+    rating: r.rating,
+    comment: r.comment ?? '',
+    createdAt: new Date(r.createdAt),
+  };
+}
 
 export const getReviews = async (clubId: string): Promise<Review[]> => {
-  await delay(400);
-  return mockReviews.filter(r => r.clubId === clubId);
+  const data = await apiGet<ApiReview[]>(`/reviews/clubs/${clubId}`);
+  return data.map((r) => toReview(r, clubId));
 };
 
 export const submitReview = async (
-  review: Omit<Review, 'id' | 'createdAt'> & { createdAt?: Date },
+  review: Pick<Review, 'clubId' | 'rating' | 'comment'>,
 ): Promise<Review> => {
-  await delay(500);
-  
-  const newReview: Review = {
-    ...review,
-    id: `review-${Date.now()}`,
-    createdAt: review.createdAt ?? new Date(),
-  };
-  
-  mockReviews.push(newReview);
-  return newReview;
+  const data = await apiPost<ApiReview>('/reviews', {
+    clubId: Number(review.clubId),
+    rating: review.rating,
+    comment: review.comment,
+  });
+  return toReview(data, review.clubId);
+};
+
+export const deleteReview = async (reviewId: string): Promise<void> => {
+  await apiRequest(`/reviews/${reviewId}`, { method: 'DELETE' });
 };

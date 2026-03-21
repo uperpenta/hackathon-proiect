@@ -4,7 +4,6 @@ import {
   Typography,
   Box,
   Grid,
-  Chip,
   Divider,
   Rating,
   Button,
@@ -22,7 +21,7 @@ import {
   LoadingState,
   EmptyState,
 } from "../components";
-import { useClub, useCourts, useReviews, useSubmitReview } from "../hooks";
+import { useClub, useCourts, useReviews, useSubmitReview, useCourtAvailability } from "../hooks";
 import { useAuth } from "../context/AuthContext";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import RateReviewIcon from "@mui/icons-material/RateReview";
@@ -36,11 +35,16 @@ export const ClubDetails = () => {
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [newRating, setNewRating] = useState<number | null>(5);
   const [newComment, setNewComment] = useState("");
+  const [availabilityDate, setAvailabilityDate] = useState("");
 
   const { data: club, isLoading: clubLoading } = useClub(id!);
   const { data: courts, isLoading: courtsLoading } = useCourts(id!);
   const { data: reviews, isLoading: reviewsLoading } = useReviews(id!);
+  const { data: courtAvailability } = useCourtAvailability(id!, availabilityDate);
   const submitReviewMutation = useSubmitReview();
+
+  const getCourtAvailability = (courtId: string) =>
+    courtAvailability?.find((a) => String(a.courtId) === courtId)?.availability ?? "available";
 
   const handleSubmitReview = () => {
     if (!user || !id || !newRating) return;
@@ -48,8 +52,6 @@ export const ClubDetails = () => {
     submitReviewMutation.mutate(
       {
         clubId: id,
-        userId: user.id,
-        userName: user.name,
         rating: newRating,
         comment: newComment,
       },
@@ -121,27 +123,22 @@ export const ClubDetails = () => {
             </Typography>
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
-            <Rating value={club.rating} precision={0.1} readOnly />
-            <Typography variant="body1" sx={{ ml: 1 }}>
-              {club.rating.toFixed(1)} ({club.reviewCount} recenzii)
+          {club.rating != null && club.rating > 0 && (
+            <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
+              <Rating value={club.rating} precision={0.1} readOnly />
+              <Typography variant="body1" sx={{ ml: 1 }}>
+                {club.rating.toFixed(1)}
+                {club.reviewCount ? ` (${club.reviewCount} recenzii)` : ''}
+              </Typography>
+            </Box>
+          )}
+
+          {club.description && (
+            <Typography variant="body1" paragraph sx={{ lineHeight: 1.8 }}>
+              {club.description}
             </Typography>
-          </Box>
+          )}
 
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8 }}>
-            {club.description}
-          </Typography>
-
-          <Box className="flex flex-wrap gap-2 mb-4">
-            {club.facilities.map((facility) => (
-              <Chip
-                key={facility}
-                label={facility}
-                variant="outlined"
-                sx={{ borderRadius: 2 }}
-              />
-            ))}
-          </Box>
         </Grid>
 
         <Grid size={{ xs: 12, md: 4 }}>
@@ -158,7 +155,7 @@ export const ClubDetails = () => {
               Pret de la:
             </Typography>
             <Typography color="primary.main" sx={{ fontWeight: 700 }}>
-              {club.pricePerHour} RON / h
+              {club.pricePerHour ?? '—'} RON / h
             </Typography>
           </Box>
         </Grid>
@@ -166,9 +163,23 @@ export const ClubDetails = () => {
 
       <Divider sx={{ my: 4 }} />
 
-      <Typography variant="h5" sx={{ mb: 3, fontWeight: 600 }}>
-        Terenuri Disponibile
-      </Typography>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3 }}>
+        <Typography variant="h5" sx={{ fontWeight: 600 }}>
+          Terenuri Disponibile
+        </Typography>
+        <TextField
+          type="date"
+          size="small"
+          label="Verifică disponibilitate"
+          slotProps={{
+            inputLabel: { shrink: true },
+            htmlInput: { min: new Date().toISOString().split("T")[0] },
+          }}
+          value={availabilityDate}
+          onChange={(e) => setAvailabilityDate(e.target.value)}
+          sx={{ width: 220 }}
+        />
+      </Box>
 
       {courtsLoading ? (
         <LoadingState message="Se incarca terenurile..." />
@@ -176,7 +187,10 @@ export const ClubDetails = () => {
         <Grid container spacing={3} sx={{ mb: 4 }}>
           {courts.map((court) => (
             <Grid size={{ xs: 12, sm: 6, md: 4 }} key={court.id}>
-              <CourtCard court={court} />
+              <CourtCard
+                court={court}
+                availability={availabilityDate ? getCourtAvailability(court.id) : "available"}
+              />
             </Grid>
           ))}
         </Grid>

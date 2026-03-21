@@ -1,6 +1,6 @@
 import { db } from "../db/index.js";
 import { clubs, courts, bookings, clubPricingRules } from "../db/schema.js";
-import { eq, count, sql } from "drizzle-orm";
+import { eq, count, sql, and } from "drizzle-orm";
 import { Request, Response } from "express";
 
 export const createClub = async (req: Request, res: Response) => {
@@ -73,4 +73,19 @@ export const addPricingRule = async (req: Request, res: Response) => {
     .returning();
 
   return res.status(201).json(rule);
+};
+
+export const getPricingRules = async (req: Request, res: Response) => {
+  const clubId = Number(req.params.clubId);
+  const rules = await db
+    .select()
+    .from(clubPricingRules)
+    .where(eq(clubPricingRules.clubId, clubId));
+  return res.json(rules);
+};
+
+export const deletePricingRule = async (req: Request, res: Response) => {
+  const ruleId = Number(req.params.ruleId);
+  await db.delete(clubPricingRules).where(eq(clubPricingRules.id, ruleId));
+  return res.status(204).send();
 };
