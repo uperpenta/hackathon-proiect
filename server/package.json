@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "dev": "tsx watch index.ts",
+    "start": "node dist/app.js",
     "build": "tsc"
   },
   "keywords": [],
