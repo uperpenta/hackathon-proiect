@@ -1,10 +1,13 @@
 import dotenv from "dotenv";
+dotenv.config({ path: "../.env" });
+
 import express from "express";
 import cors from "cors";
 import { authMiddleware } from "./middlewares/authMiddleware.js";
 import adminRoutes from "./routes/admin.routes.js";
 import clubRoutes from "./routes/club.routes.js";
-dotenv.config({ path: "../.env" });
+import { auth } from "./auth.js";
+import { toNodeHandler } from "better-auth/node";
 
 const app = express();
 app.use(cors());
