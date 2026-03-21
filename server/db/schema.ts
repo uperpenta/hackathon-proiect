@@ -1,3 +1,5 @@
+export * from "../auth-schema.js";
+
 import {
   pgTable,
   bigint,

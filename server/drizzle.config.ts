@@ -1,6 +1,5 @@
 import { config } from "dotenv";
 config({ path: "../.env" });
-console.log("DB URL:", process.env.DATABASE_URL);
 import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
