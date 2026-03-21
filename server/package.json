@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch index.ts",
     "start": "node dist/app.js",
-    "build": "tsc"
+    "build": "tsc",
+    "db:push": "drizzle-kit push"
   },
   "keywords": [],
   "author": "",
