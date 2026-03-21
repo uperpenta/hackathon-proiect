@@ -1,0 +1,209 @@
+You are building a full frontend for QuickCourt — a padel court booking platform.
+You will work in controlled, sequential phases. Do NOT generate full code upfront.
+Ask for confirmation before moving to the next phase.
+Ask questions if anything is ambiguous. Do NOT assume missing details.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECH STACK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- React 19 + Vite 8 + TypeScript 5.9
+- Material UI v7 (dominant UI library)
+- Tailwind CSS v4 (layout only — spacing, grid, flex)
+- React Router v7
+- TanStack Query v5 (NO polling — manual refresh + cache invalidation only)
+- fetch API only (NO axios)
+
+Dependencies already installed:
+@emotion/react, @emotion/styled, @mui/icons-material, @mui/material,
+@tanstack/react-query, react, react-dom, react-router-dom, recharts,
+@tailwindcss/vite, tailwindcss, typescript, vite, @vitejs/plugin-react
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PRODUCT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+QuickCourt (MVP) + CourtHub (paid extensions)
+
+Roles: user | clubAdmin | staff
+
+Key business rules:
+- Booking duration = multiples of 30 minutes (flexible, user-selected)
+- No real-time polling anywhere
+- Mobile-first + fully responsive
+- All data comes from a mock API layer (no real backend)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DESIGN SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Color palette:
+  #DBE5FF  — light blue (backgrounds, chips)
+  #6EA1C7  — medium blue (secondary elements)
+  #005D8F  — primary blue (buttons, links)
+  #182359  — dark navy (headings, sidebar)
+  #F58536  — orange accent (CTAs, highlights)
+  #EBEBEB  — neutral gray (dividers, surfaces)
+
+Typography:
+  - Logo font: "Sances" — import from Google Fonts
+    Usage: logo only, display weight
+  - Body/UI font: "Inter" — import from Google Fonts
+    Usage: all other text
+
+MUI Theme:
+  - Override palette with the colors above
+  - primary.main = #005D8F
+  - secondary.main = #F58536
+  - background.default = #EBEBEB
+  - Set Inter as default MUI typography font
+  - Override MUI component defaults: rounded buttons, clean cards, subtle shadows
+
+Tailwind usage:
+  - Only for layout: flex, grid, gap, padding, margin, responsive breakpoints
+  - Never use Tailwind for colors, shadows, typography — use MUI theme for those
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AUTHENTICATION — MOCK GOOGLE LOGIN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- NO real Google SDK, NO Firebase, NO OAuth redirect
+- Simulate Google Login with a single "Continue with Google" button
+- On click: show a mock Google account picker UI (a simple MUI Dialog)
+  with 2-3 hardcoded fake Google accounts to choose from
+  (e.g. "Alex Popescu — alex@gmail.com", "Maria Ion — maria@gmail.com")
+- On account select: generate a fake JWT-like token string,
+  store it in localStorage with user profile + role
+- AuthContext provides: user, token, login(), logout(), isAuthenticated
+- On app load: rehydrate auth state from localStorage if token exists
+- Protected routes: redirect to /login if not authenticated
+- Role is part of the mock user object (user | clubAdmin | staff)
+- No password fields, no email forms — Google mock only
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FOLDER STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+src/
+  api/           # mock API functions (fetch-based, returns Promises with fake data)
+  assets/        # static files
+  components/    # reusable UI components (shared across features)
+  context/       # React contexts (AuthContext, etc.)
+  hooks/         # custom hooks (useClubs, useBooking, useAuth, etc.)
+  layouts/       # PublicLayout, DashboardLayout
+  pages/         # one folder per route/page
+  routes/        # route definitions + protected route wrappers
+  theme/         # MUI theme config
+  types/         # TypeScript interfaces and types
+  utils/         # pure utility functions
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ROUTING STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Public routes (PublicLayout):
+  /                → Home
+  /clubs           → Club Listing
+  /clubs/:id       → Club Details
+  /login           → Login (mock Google picker)
+
+Protected routes (DashboardLayout):
+  /booking/:courtId         → Booking Flow
+  /profile                  → User Profile + Booking History
+  /admin                    → Club Admin Dashboard
+  /admin/bookings           → Admin Booking List
+  /admin/revenue            → Revenue Dashboard
+  /staff                    → Staff Dashboard
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LAYOUTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PublicLayout:
+  - Topbar: logo (Sances font) + nav links + "Sign in" button
+  - Mobile: hamburger menu drawer
+  - Minimal footer
+  - <Outlet /> for page content
+
+DashboardLayout:
+  - Persistent sidebar on desktop / bottom nav on mobile
+  - Topbar with user avatar (Google profile picture mock) + logout
+  - Sidebar items vary by role (user / clubAdmin / staff)
+  - <Outlet /> for page content
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MOCK API LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+All mock functions must:
+- Return a Promise resolving after 300–600ms simulated delay
+- Return realistic typed data (TypeScript interfaces)
+- Support entities: Club, Court, Booking, User, Payment, Review, GroupBooking
+
+src/api/
+  clubs.ts      → getClubs(filters?), getClubById(id)
+  courts.ts     → getCourtsByClub(clubId), getCourtById(id)
+  bookings.ts   → getBookings(), createBooking(), cancelBooking()
+  auth.ts       → mockGoogleLogin(account), logout(), getProfile()
+  payments.ts   → mockPay(bookingId), markAsPaid(bookingId)
+  reviews.ts    → getReviews(clubId), submitReview()
+  groups.ts     → createGroupBooking(), joinByCode(code)
+  stats.ts      → getAdminStats(), getRevenue(filters?)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STATE MANAGEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- TanStack Query for all server state
+- React Context for auth state only
+- NO Redux, NO Zustand
+- NO polling — use queryClient.invalidateQueries() after mutations
+- useState for UI-only state (modals, drawers, pickers)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REUSABLE COMPONENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ClubCard          — MUI Card: image, name, city, rating, CTA
+CourtCard         — Court info + availability badge
+BookingCard       — Date, court, status chip, cancel action
+StatusChip        — MUI Chip colored by booking status
+LoadingState      — Centered MUI CircularProgress + message
+EmptyState        — Illustration + message + optional CTA button
+ConfirmDialog     — Reusable MUI Dialog for destructive actions
+PageHeader        — Title + subtitle + optional breadcrumb
+FilterBar         — Horizontal MUI filter row (city, type, date)
+SummaryCard       — Stat card: icon + label + value (dashboards)
+TimeSlotPicker    — Grid of time slots (available / taken states)
+DurationSelector  — MUI Stepper for 30-min increments
+ReviewCard        — Star rating + comment + user avatar
+GoogleAccountPicker — Mock Google account picker Dialog
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CUSTOM HOOKS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+useAuth()             — access AuthContext (user, login, logout)
+useClubs(filters)     — fetch + filter clubs list
+useClub(id)           — single club + its courts
+useBookings()         — user booking history
+useCreateBooking()    — mutation + invalidation
+useCancelBooking()    — mutation + ConfirmDialog trigger
+useAvailability()     — court time slots for a given date
+useAdminStats()       — summary cards data
+useRevenue()          — revenue data for Recharts charts
+useReviews(clubId)    — fetch reviews + submit mutation
+useGroupBooking()     — create group booking + join by code
+useStaffActions()     — check-in, confirm payment, change status
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PHASE BREAKDOWN (COMBINED)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+━━━━━ PHASE 1 — Foundation ━━━━━
+- Vite + React + TS project structure
+- MUI theme (full palette + Inter font + rounded overrides)
+- Tailwind v4 integration (layout only)
+- React Router v7 setup with all routes declared
+- PublicLayout + DashboardLayout (shell only)
+- Topbar + mobile hamburger drawer (PublicLayout)
+- Sidebar + bottom nav (DashboardLayout, role-aware)
+- All pages as empty skeletons (correct routes, correct layout)
+- Mock API layer — all files created with typed stubs
+- TanStack Query — QueryClient setup + QueryClientProvider
+- AuthContext — mock Google login, localStorage persistence,
+  rehydration on load, role support
+- Login page — "Continue with Google" button + GoogleAccountPicker Dialog
+  (3 fake accounts with name, email, avatar initial, role)
+
+→ After: present structure, then ask:
+  "Do you want to adjust structure or UI foundation before implementing features?"
