@@ -54,7 +54,6 @@ A full-stack padel court booking platform built for Romania. Users can discover 
 | ORM | Drizzle ORM |
 | Authentication | Better Auth (sessions + Google OAuth) |
 | Payments | Stripe (payment intents + webhooks) |
-| Validation | Zod |
 | Email | Nodemailer |
 
 ---
