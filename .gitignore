@@ -6,3 +6,6 @@ client/node_modules
 .claude/settings.local.json
 server/db/seed.ts
 .claude
+.env.example
+server/.env.example
+client/.env.example
