@@ -4,7 +4,6 @@ import { db } from "../db/index.js";
 import { reviews, bookingPlayers, bookings, courts } from "../db/schema.js";
 
 export const reviewController = {
-
   async create(req: Request, res: Response) {
     try {
       const userId = req.user.id;
@@ -19,7 +18,7 @@ export const reviewController = {
       const player = await db.query.bookingPlayers.findFirst({
         where: and(
           eq(bookingPlayers.bookingId, bookingId),
-          eq(bookingPlayers.userId, userId)
+          eq(bookingPlayers.userId, userId),
         ),
       });
 
@@ -32,7 +31,7 @@ export const reviewController = {
       const existingReview = await db.query.reviews.findFirst({
         where: and(
           eq(reviews.bookingId, bookingId),
-          eq(reviews.userId, userId)
+          eq(reviews.userId, userId),
         ),
       });
 
@@ -53,7 +52,6 @@ export const reviewController = {
         .returning();
 
       return res.status(201).json(review[0]);
-
     } catch (error) {
       console.error(error);
       return res.status(500).json({
@@ -88,7 +86,6 @@ export const reviewController = {
       return res.json({
         message: "Review deleted",
       });
-
     } catch (error) {
       console.error(error);
       return res.status(500).json({
@@ -115,7 +112,6 @@ export const reviewController = {
         .where(eq(courts.clubId, clubId));
 
       return res.json(clubReviews);
-
     } catch (error) {
       console.error(error);
       return res.status(500).json({
@@ -139,7 +135,6 @@ export const reviewController = {
         .where(eq(courts.clubId, clubId));
 
       return res.json(result[0]);
-
     } catch (error) {
       console.error(error);
       return res.status(500).json({

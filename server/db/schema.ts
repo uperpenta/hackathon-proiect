@@ -81,7 +81,13 @@ export const clubs = pgTable("club", {
   city: varchar("city", { length: 255 }).notNull(),
   address: varchar("address", { length: 500 }).notNull(),
   description: text("description"),
+
+  imageUrl: varchar("image_url", { length: 500 }),
+
+  facilities: text("facilities").array(),
+
   latitude: decimal("latitude", { precision: 10, scale: 7 }),
+
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
   basePricePerHour: decimal("base_price_per_hour", {
     precision: 10,
@@ -95,6 +101,7 @@ export const courts = pgTable("court", {
     .notNull()
     .references(() => clubs.id),
   indoor: boolean("indoor").notNull().default(false),
+  
 });
 
 export const clubPricingRules = pgTable("club_pricing_rule", {
@@ -206,7 +213,10 @@ export const waitlists = pgTable("waitlist", {
 // ============================================
 
 export const userAppRelations = relations(user, ({ one, many }) => ({
-  clubAdmin: one(clubAdmins, { fields: [user.id], references: [clubAdmins.userId] }),
+  clubAdmin: one(clubAdmins, {
+    fields: [user.id],
+    references: [clubAdmins.userId],
+  }),
   ownedClubs: many(clubs),
   bookings: many(bookings),
   bookingPlayers: many(bookingPlayers),
@@ -232,13 +242,22 @@ export const courtsRelations = relations(courts, ({ one, many }) => ({
   bookings: many(bookings),
 }));
 
-export const clubPricingRulesRelations = relations(clubPricingRules, ({ one }) => ({
-  club: one(clubs, { fields: [clubPricingRules.clubId], references: [clubs.id] }),
-}));
+export const clubPricingRulesRelations = relations(
+  clubPricingRules,
+  ({ one }) => ({
+    club: one(clubs, {
+      fields: [clubPricingRules.clubId],
+      references: [clubs.id],
+    }),
+  }),
+);
 
 export const bookingsRelations = relations(bookings, ({ one, many }) => ({
   court: one(courts, { fields: [bookings.courtId], references: [courts.id] }),
-  createdBy: one(user, { fields: [bookings.createdByUserId], references: [user.id] }),
+  createdBy: one(user, {
+    fields: [bookings.createdByUserId],
+    references: [user.id],
+  }),
   players: many(bookingPlayers),
   slots: many(courtSlots),
   payments: many(payments),
@@ -247,22 +266,34 @@ export const bookingsRelations = relations(bookings, ({ one, many }) => ({
 
 export const courtSlotsRelations = relations(courtSlots, ({ one }) => ({
   court: one(courts, { fields: [courtSlots.courtId], references: [courts.id] }),
-  booking: one(bookings, { fields: [courtSlots.bookingId], references: [bookings.id] }),
+  booking: one(bookings, {
+    fields: [courtSlots.bookingId],
+    references: [bookings.id],
+  }),
 }));
 
 export const bookingPlayersRelations = relations(bookingPlayers, ({ one }) => ({
-  booking: one(bookings, { fields: [bookingPlayers.bookingId], references: [bookings.id] }),
+  booking: one(bookings, {
+    fields: [bookingPlayers.bookingId],
+    references: [bookings.id],
+  }),
   user: one(user, { fields: [bookingPlayers.userId], references: [user.id] }),
 }));
 
 export const paymentsRelations = relations(payments, ({ one }) => ({
   user: one(user, { fields: [payments.userId], references: [user.id] }),
-  booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }),
+  booking: one(bookings, {
+    fields: [payments.bookingId],
+    references: [bookings.id],
+  }),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
   user: one(user, { fields: [reviews.userId], references: [user.id] }),
-  booking: one(bookings, { fields: [reviews.bookingId], references: [bookings.id] }),
+  booking: one(bookings, {
+    fields: [reviews.bookingId],
+    references: [bookings.id],
+  }),
 }));
 
 export const waitlistsRelations = relations(waitlists, ({ one }) => ({
