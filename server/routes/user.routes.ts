@@ -1,59 +1,53 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { users } from "../db/schema.js";
+import { user as userTable } from "../auth-schema.js";
 
 const router = Router();
 
 // GET /api/users
 router.get("/", async (_req, res) => {
-  const allUsers = await db.select().from(users);
+  const allUsers = await db.select().from(userTable);
   res.json(allUsers);
 });
 
 // GET /api/users/:id
 router.get("/:id", async (req, res) => {
-  const [user] = await db
+  const [found] = await db
     .select()
-    .from(users)
-    .where(eq(users.id, Number(req.params.id)));
+    .from(userTable)
+    .where(eq(userTable.id, req.params.id));
 
-  if (!user) {
+  if (!found) {
     res.status(404).json({ error: "User not found" });
     return;
   }
-  res.json(user);
+  res.json(found);
 });
 
-// POST /api/users — body validated by Zod
-router.post("/", async (req, res) => {
-  const [user] = await db.insert(users).values(req.body).returning();
-  res.status(201).json(user);
-});
-
-// PATCH /api/users/:id — partial update
+// PATCH /api/users/:id
 router.patch("/:id", async (req, res) => {
-  const [user] = await db
-    .update(users)
+  const [updated] = await db
+    .update(userTable)
     .set(req.body)
-    .where(eq(users.id, Number(req.params.id)))
+    .where(eq(userTable.id, req.params.id))
     .returning();
 
-  if (!user) {
+  if (!updated) {
     res.status(404).json({ error: "User not found" });
     return;
   }
-  res.json(user);
+  res.json(updated);
 });
 
 // DELETE /api/users/:id
 router.delete("/:id", async (req, res) => {
-  const [user] = await db
-    .delete(users)
-    .where(eq(users.id, Number(req.params.id)))
+  const [deleted] = await db
+    .delete(userTable)
+    .where(eq(userTable.id, req.params.id))
     .returning();
 
-  if (!user) {
+  if (!deleted) {
     res.status(404).json({ error: "User not found" });
     return;
   }

@@ -1,4 +1,6 @@
 export * from "../auth-schema.js";
+import { user } from "../auth-schema.js";
+import { relations } from "drizzle-orm";
 
 import {
   pgTable,
@@ -58,15 +60,7 @@ export const bookingPlayerPaymentEnum = pgEnum("booking_player_payment", [
 // TABLES
 // ============================================
 
-export const users = pgTable("users", {
-  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  name: varchar("name", { length: 255 }).notNull(),
-  email: varchar("email", { length: 255 }).notNull().unique(),
-  googleId: varchar("google_id", { length: 255 }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const clubs = pgTable("clubs", {
+export const clubs = pgTable("club", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   name: varchar("name", { length: 255 }).notNull(),
   city: varchar("city", { length: 255 }).notNull(),
@@ -76,18 +70,18 @@ export const clubs = pgTable("clubs", {
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
 });
 
-export const clubAdmins = pgTable("club_admins", {
+export const clubAdmins = pgTable("club_admin", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  userId: bigint("user_id", { mode: "number" })
+  userId: text("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => user.id),
   clubId: bigint("club_id", { mode: "number" })
     .notNull()
     .references(() => clubs.id),
   role: clubAdminRoleEnum("role").notNull(),
 });
 
-export const courts = pgTable("courts", {
+export const courts = pgTable("court", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   clubId: bigint("club_id", { mode: "number" })
     .notNull()
@@ -99,7 +93,7 @@ export const courts = pgTable("courts", {
   }).notNull(),
 });
 
-export const courtPricingRules = pgTable("court_pricing_rules", {
+export const courtPricingRules = pgTable("court_pricing_rule", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   courtId: bigint("court_id", { mode: "number" })
     .notNull()
@@ -110,14 +104,14 @@ export const courtPricingRules = pgTable("court_pricing_rules", {
   multiplier: decimal("multiplier", { precision: 4, scale: 2 }).notNull(),
 });
 
-export const bookings = pgTable("bookings", {
+export const bookings = pgTable("booking", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   courtId: bigint("court_id", { mode: "number" })
     .notNull()
     .references(() => courts.id),
-  createdByUserId: bigint("created_by_user_id", { mode: "number" })
+  createdByUserId: text("created_by_user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => user.id),
   bookingDate: date("booking_date").notNull(),
   startTime: time("start_time").notNull(),
   endTime: time("end_time").notNull(),
@@ -127,7 +121,7 @@ export const bookings = pgTable("bookings", {
   totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
 });
 
-export const courtSlots = pgTable("court_slots", {
+export const courtSlots = pgTable("court_slot", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   courtId: bigint("court_id", { mode: "number" })
     .notNull()
@@ -141,29 +135,29 @@ export const courtSlots = pgTable("court_slots", {
   ),
 });
 
-export const bookingPlayers = pgTable("booking_players", {
+export const bookingPlayers = pgTable("booking_player", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   bookingId: bigint("booking_id", { mode: "number" })
     .notNull()
     .references(() => bookings.id),
-  userId: bigint("user_id", { mode: "number" })
+  userId: text("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => user.id),
   paymentStatus: bookingPlayerPaymentEnum("payment_status")
     .notNull()
     .default("pending"),
 });
 
-export const payments = pgTable("payments", {
+export const payments = pgTable("payment", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  userId: bigint("user_id", { mode: "number" })
+  userId: text("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => user.id),
   bookingId: bigint("booking_id", { mode: "number" })
     .notNull()
     .references(() => bookings.id),
   status: paymentStatusEnum("status").notNull().default("pending"),
-  amount: decimal("amount", { precision: 2, scale: 2 }).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   paymentMethod: paymentMethodEnum("payment_method"),
@@ -171,11 +165,11 @@ export const payments = pgTable("payments", {
   paidAt: timestamp("paid_at"),
 });
 
-export const reviews = pgTable("reviews", {
+export const reviews = pgTable("review", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  userId: bigint("user_id", { mode: "number" })
+  userId: text("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => user.id),
   bookingId: bigint("booking_id", { mode: "number" })
     .notNull()
     .references(() => bookings.id),
@@ -184,11 +178,11 @@ export const reviews = pgTable("reviews", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const waitlists = pgTable("waitlists", {
+export const waitlists = pgTable("waitlist", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  userId: bigint("user_id", { mode: "number" })
+  userId: text("user_id")
     .notNull()
-    .references(() => users.id),
+    .references(() => user.id),
   clubId: bigint("club_id", { mode: "number" })
     .notNull()
     .references(() => clubs.id),
@@ -198,3 +192,72 @@ export const waitlists = pgTable("waitlists", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   status: waitlistStatusEnum("status").notNull().default("waiting"),
 });
+
+// ============================================
+// RELATIONS
+// ============================================
+
+export const userAppRelations = relations(user, ({ many }) => ({
+  clubAdmins: many(clubAdmins),
+  bookings: many(bookings),
+  bookingPlayers: many(bookingPlayers),
+  payments: many(payments),
+  reviews: many(reviews),
+  waitlists: many(waitlists),
+}));
+
+export const clubsRelations = relations(clubs, ({ many }) => ({
+  clubAdmins: many(clubAdmins),
+  courts: many(courts),
+  waitlists: many(waitlists),
+}));
+
+export const clubAdminsRelations = relations(clubAdmins, ({ one }) => ({
+  user: one(user, { fields: [clubAdmins.userId], references: [user.id] }),
+  club: one(clubs, { fields: [clubAdmins.clubId], references: [clubs.id] }),
+}));
+
+export const courtsRelations = relations(courts, ({ one, many }) => ({
+  club: one(clubs, { fields: [courts.clubId], references: [clubs.id] }),
+  pricingRules: many(courtPricingRules),
+  slots: many(courtSlots),
+  bookings: many(bookings),
+}));
+
+export const courtPricingRulesRelations = relations(courtPricingRules, ({ one }) => ({
+  court: one(courts, { fields: [courtPricingRules.courtId], references: [courts.id] }),
+}));
+
+export const bookingsRelations = relations(bookings, ({ one, many }) => ({
+  court: one(courts, { fields: [bookings.courtId], references: [courts.id] }),
+  createdBy: one(user, { fields: [bookings.createdByUserId], references: [user.id] }),
+  players: many(bookingPlayers),
+  slots: many(courtSlots),
+  payments: many(payments),
+  reviews: many(reviews),
+}));
+
+export const courtSlotsRelations = relations(courtSlots, ({ one }) => ({
+  court: one(courts, { fields: [courtSlots.courtId], references: [courts.id] }),
+  booking: one(bookings, { fields: [courtSlots.bookingId], references: [bookings.id] }),
+}));
+
+export const bookingPlayersRelations = relations(bookingPlayers, ({ one }) => ({
+  booking: one(bookings, { fields: [bookingPlayers.bookingId], references: [bookings.id] }),
+  user: one(user, { fields: [bookingPlayers.userId], references: [user.id] }),
+}));
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  user: one(user, { fields: [payments.userId], references: [user.id] }),
+  booking: one(bookings, { fields: [payments.bookingId], references: [bookings.id] }),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  user: one(user, { fields: [reviews.userId], references: [user.id] }),
+  booking: one(bookings, { fields: [reviews.bookingId], references: [bookings.id] }),
+}));
+
+export const waitlistsRelations = relations(waitlists, ({ one }) => ({
+  user: one(user, { fields: [waitlists.userId], references: [user.id] }),
+  club: one(clubs, { fields: [waitlists.clubId], references: [clubs.id] }),
+}));
